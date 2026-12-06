@@ -20,7 +20,8 @@ Displays (default: this terminal):
  -n, --network    add monitors on wired modems
      --numbers <list>  numbers for the displays in
                   order, e.g. 1,2,3,1,2,3
-     --identify   show each display's number
+     --identify   show each display's name and
+                  number on it
 Showing:
      --mode <m>   compromise (default), bars, fill
  -t, --time <s>   seconds per ad (10)
@@ -185,11 +186,14 @@ local function wait(seconds)
 end
 
 ---------------------------------------------------------------------------
--- --identify: every display shows its number and name
+-- --identify: every display shows its name (what -m wants, e.g. the
+-- monitor_3 of a networked monitor) and its number
 ---------------------------------------------------------------------------
 if identify then
   for _, d in ipairs(list) do
-    if d ~= termDisplay then displays.try(displays.drawText, d, { tostring(d.number), d.name }, colors.yellow) end
+    if d ~= termDisplay then
+      displays.try(displays.drawText, d, { d.name, "Display " .. d.number }, colors.yellow, 1.25)
+    end
   end
   if not termDisplay then
     print("Displays: " .. displays.describe(list))

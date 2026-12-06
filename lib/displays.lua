@@ -226,25 +226,34 @@ function M.drawImage(d, img, mode)
 end
 
 -- Centred lines of text on black (default palette): the first line in
--- colour `fg`, the rest light grey. Monitors get a scale at which the text
--- takes about half the width.
-function M.drawText(d, lines, fg)
+-- colour `fg`, the rest light grey. Monitors get the largest scale at which
+-- the longest line takes at most 1/room of the width (room defaults to 2,
+-- i.e. about half). Lines wider than the screen are wrapped, never cut.
+function M.drawText(d, lines, fg, room)
   local out = d.out
   local w = 0
   for _, l in ipairs(lines) do w = max(w, #l) end
   if d.isMonitor then
     if not d.sizes then M.measure(d) end
-    out.setTextScale(M.textScale(d, w, #lines, 2))
+    out.setTextScale(M.textScale(d, w, #lines, room or 2))
   end
   adimg.applyPalette(out)
   out.setBackgroundColour(colors.black)
   out.clear()
   local mw, mh = out.getSize()
-  local y0 = floor((mh - #lines) / 2) + 1
+  local rows = {} -- { text, colour }
   for i, l in ipairs(lines) do
-    out.setTextColour(i == 1 and (fg or colors.white) or colors.lightGray)
-    out.setCursorPos(floor((mw - #l) / 2) + 1, y0 + i - 1)
-    out.write(l)
+    local c = i == 1 and (fg or colors.white) or colors.lightGray
+    repeat
+      rows[#rows + 1] = { l:sub(1, mw), c }
+      l = l:sub(mw + 1)
+    until l == ""
+  end
+  local y0 = max(1, floor((mh - #rows) / 2) + 1)
+  for i, r in ipairs(rows) do
+    out.setTextColour(r[2])
+    out.setCursorPos(floor((mw - #r[1]) / 2) + 1, y0 + i - 1)
+    out.write(r[1])
   end
 end
 

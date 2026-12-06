@@ -110,8 +110,10 @@ adview setup | help
 * **Numbers**: displays are numbered 1, 2, 3... in the order `-m`, adjacent, network. Give a
   number with `-m top=2`, or number all of them in that order with `--numbers 1,2,3,1,2,3`
   (numbers given with `-m` win). A display without one gets the next number after the highest
-  so far. Displays may share a number. `--identify` shows each display's number and name on
-  it until a key is pressed, to check the set-up.
+  so far. Displays may share a number. `--identify` shows each display's name (the one `-m`
+  wants, e.g. `monitor_3` for a networked monitor) in large yellow text, with its number below,
+  until a key is pressed; the terminal lists them all. Use it with `-a -n` to find out what
+  your monitors are called.
 * **Ads**: every file given, and in every folder given each `.adi` file and each **subfolder**
   (a multi-image ad). A subfolder's images are sorted by name: image 1 goes to display(s) 1,
   image 2 to display(s) 2, and so on, starting over when there are more displays than images.
