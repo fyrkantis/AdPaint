@@ -155,9 +155,19 @@ displays.number(list, numberList)
 for _, d in ipairs(list) do displays.try(displays.measure, d) end
 local termDisplay = byName.terminal
 
--- d.current: an image, or false for "No image". A display that has gone
--- away (peripheral detached) must not stop the others.
+-- What a display shows: with --identify its name and number (the terminal:
+-- the list of displays), else d.current: an image, or false for "No image".
+-- A display that has gone away (peripheral detached) must not stop the others.
+local identifying = false
 local function redraw(d)
+  if identifying then
+    if d == termDisplay then
+      local lines = { "Displays" }
+      for _, o in ipairs(list) do lines[#lines + 1] = o.number .. ": " .. o.name end
+      return displays.try(displays.drawText, d, lines, colors.yellow)
+    end
+    return displays.try(displays.drawText, d, { d.name, "Display " .. d.number }, colors.yellow, 1.25)
+  end
   if d.current then return displays.try(displays.drawImage, d, d.current, mode) end
   return displays.try(displays.drawText, d, { "No image" }, colors.white)
 end
@@ -175,7 +185,8 @@ local function wait(seconds)
     elseif e == "terminate" then return false
     elseif e == "key" and (termDisplay or not seconds) then
       if not seconds or ev[2] == keys.q then return false end
-    elseif e == "monitor_resize" and byName[ev[2]] then
+    elseif e == "monitor_resize" and byName[ev[2]] and displays.sizeChanged(byName[ev[2]]) then
+      -- the monitor really changed (not just our own text scale change)
       local d = byName[ev[2]]
       displays.try(displays.measure, d)
       redraw(d)
@@ -190,18 +201,11 @@ end
 -- monitor_3 of a networked monitor) and its number
 ---------------------------------------------------------------------------
 if identify then
-  for _, d in ipairs(list) do
-    if d ~= termDisplay then
-      displays.try(displays.drawText, d, { d.name, "Display " .. d.number }, colors.yellow, 1.25)
-    end
-  end
+  identifying = true
+  for _, d in ipairs(list) do redraw(d) end
   if not termDisplay then
     print("Displays: " .. displays.describe(list))
     print("Press any key to clear them.")
-  else
-    local lines = { "Displays" }
-    for _, d in ipairs(list) do lines[#lines + 1] = d.number .. ": " .. d.name end
-    displays.drawText(termDisplay, lines, colors.yellow)
   end
   wait(nil)
   for _, d in ipairs(list) do

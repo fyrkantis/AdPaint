@@ -130,6 +130,25 @@ function M.measure(d)
   d.sizes = sizes
 end
 
+-- Whether a monitor_resize event for this display means the monitor itself
+-- changed (blocks added or removed), so it must be measured again. Changing
+-- the text scale fires monitor_resize too - also our own changes, from
+-- measure() and every draw - and those must not trigger a re-measure and
+-- redraw, or each redraw would cause the next. A size that matches what was
+-- measured for the current scale is one of those.
+function M.sizeChanged(d)
+  if not d.isMonitor then return false end
+  local ok, sc, w, h = pcall(function()
+    local w, h = d.out.getSize()
+    return d.out.getTextScale(), w, h
+  end)
+  if not ok then return false end -- detached: nothing to redraw
+  for _, s in ipairs(d.sizes or {}) do
+    if s[1] == sc then return s[2] ~= w or s[3] ~= h end
+  end
+  return true
+end
+
 -- Picks a text scale for an image of w x h cells. mode: "bars" (biggest
 -- scale at which it all fits), "fill" (smallest that covers the monitor)
 -- or "compromise" (least bars + cropping, cropping counting double).
