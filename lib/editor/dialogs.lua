@@ -27,6 +27,8 @@ local HELP = {
   "background. Chars inserts special characters.",
   "Monitors: tap 'Sets L' to switch L/R; Pan: tap a spot.",
   "Click the size (bottom right) to resize or scale.",
+  "R rulers: green = always visible on the listed monitor",
+  "sizes (menu: Ruler sizes...), yellow = on some, red = never.",
   "Run 'adpaint help' in the shell for command usage.",
 }
 
@@ -321,6 +323,22 @@ return function(ed)
     ed.doc().img.palette = nil
     ed.endOp()
     ed.applyPalette()
+  end
+
+  -- The monitor sizes (in blocks) the rulers are worked out for; saved in
+  -- the setting adpaint.ruler_displays.
+  function ed.rulerSizesDialog()
+    local _, text = ed.rulerDisplays()
+    local r = U.prompt("Monitor sizes: ", text)
+    if not r then return end
+    local list, err = displays.parseBlockList(r)
+    if not list then ed.setStatus(err, 6); return end
+    local parts = {}
+    for i, b in ipairs(list) do parts[i] = b[1] .. "x" .. b[2] end
+    settings.set("adpaint.ruler_displays", table.concat(parts, ","))
+    settings.save()
+    ed.rulers = true
+    ed.setStatus("Rulers for " .. #list .. " monitor size(s) (saved)")
   end
 
   -- Monitors: the screen must stay big enough for the tool settings bar.

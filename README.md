@@ -134,7 +134,18 @@ adview setup | help
   survive reboots). The old `adview <file> <monitor side>` form still works.
 
 ## Editor
-* New canvases are 18x24 cells by default.
+* New canvases are 18x6 cells by default. That's the size monitors of 2x1, 3x2, 4x2, 5x3, 6x3,
+  7x4, 8x4, 9x5 and 10x5 blocks all show at about their biggest text scale (scale = width in
+  blocks / 2, at most 5) in adview's compromise mode: each shows it whole or one column / row
+  short, with at most a few columns of bars. Monitors of 2:1 blocks are relatively wider than
+  the others, so no size fits all of them exactly. 36x12 is the same fit with half-size text
+  and twice the detail.
+* **Rulers** (`R`, or "Rulers" in the menu): strips above and left of the canvas show, per column
+  and row, whether that part of the image is visible on every listed monitor size (green), on
+  some (yellow) or on none (red), worked out the way adview shows images (compromise mode,
+  centred). Keep text in the green area. "Ruler sizes..." sets the monitor sizes in blocks
+  (default `2x1,3x2,4x2,5x3,6x3,7x4,8x4,9x5,10x5`; saved in the setting
+  `adpaint.ruler_displays`).
 * Layout, top to bottom: tabs, canvas, a **settings bar** for the current tool, the palette, and
   the tool bar. Tools show as icon + name, or just icons on narrow screens (pocket computers).
 * Tabs: the top row. `=` opens the menu, `×` closes a tab, `+` adds a blank canvas.

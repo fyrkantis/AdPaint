@@ -147,6 +147,10 @@ settings.define("adpaint.text_scale", {
   description = "Default text scale when adpaint runs on a monitor (-m).",
   default = 0.5, type = "number",
 })
+settings.define("adpaint.ruler_displays", {
+  description = "Monitor sizes in blocks that adpaint's rulers (R) show visible parts of an image for.",
+  default = "2x1,3x2,4x2,5x3,6x3,7x4,8x4,9x5,10x5", type = "string",
+})
 local files, monSide, monScale = {}, nil, settings.get("adpaint.text_scale") or 0.5
 do
   local i = 1

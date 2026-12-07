@@ -25,7 +25,15 @@ return function(ed)
     { name = "1x" },
     { name = "6x", zw = 3, zh = 2 },
   }
-  ed.NEW_W, ed.NEW_H = 18, 24 -- default size of a new canvas, in cells
+  -- Default size of a new canvas, in cells. 18x6 is what monitors of 2x1,
+  -- 3x2, 4x2, ... 10x5 blocks show at about their largest text scale (scale
+  -- = width in blocks / 2): each shows it whole, give or take one column or
+  -- row, with small bars (adview's compromise mode). See the rulers.
+  ed.NEW_W, ed.NEW_H = 18, 6
+  -- Rulers (R): which columns/rows of the image are always, sometimes or
+  -- never visible on these monitor sizes (setting adpaint.ruler_displays).
+  ed.RULER_DISPLAYS = "2x1,3x2,4x2,5x3,6x3,7x4,8x4,9x5,10x5"
+  ed.rulers = false
   ed.TOOLS = { -- name, label, icon (CC font characters)
     { "brush", "Brush", "\7" }, { "fill", "Fill", "\21" }, { "text", "Text", "\20" },
     { "pick", "Pick", "\35" }, { "pan", "Pan", "\18" },

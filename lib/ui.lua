@@ -36,7 +36,7 @@ function M.new(ctx)
   -- Interface colours (palette indices), chosen by U.pickColours.
   -- dark/bar: backgrounds, text/dim: text, accent/hi: highlights,
   -- void: the area outside the image.
-  local col = { dark = 15, bar = 7, text = 0, dim = 8, accent = 11, hi = 4, void = 7 }
+  local col = { dark = 15, bar = 7, text = 0, dim = 8, accent = 11, hi = 4, void = 7, good = 13, warn = 4, bad = 14 }
   U.col = col
 
   -- Modifier keys (kept up to date by every dialog and by U.trackModifiers).
@@ -63,6 +63,10 @@ function M.new(ctx)
     col.accent = nearest(0x3366CC, col.bar)
     col.hi = nearest(0xDEDE6C, col.bar)
     col.void = nearest(0x262626)
+    -- rulers: always / sometimes / never visible
+    col.good = nearest(0x57A64E)
+    col.warn = nearest(0xDEDE6C, col.good)
+    col.bad = nearest(0xCC4C4C, col.good)
   end
 
   ---------------------------------------------------------------------------

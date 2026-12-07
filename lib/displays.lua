@@ -130,6 +130,76 @@ function M.measure(d)
   d.sizes = sizes
 end
 
+---------------------------------------------------------------------------
+-- Planning: monitors that aren't attached, and what part of an image shows
+---------------------------------------------------------------------------
+-- Size in characters of a monitor bw x bh blocks big at a text scale
+-- (CC: Tweaked's formula: 2.5/16 block border on each side, characters
+-- 6 x 9 / 64 block at scale 1).
+function M.monitorSize(bw, bh, scale)
+  local function round(x) return floor(x + 0.5) end
+  return max(1, round((bw - 0.3125) * 64 / (6 * scale))), max(1, round((bh - 0.3125) * 64 / (9 * scale)))
+end
+
+-- A display for a monitor of bw x bh blocks that isn't attached, with its
+-- sizes worked out instead of measured (for chooseScale and coverage).
+function M.virtual(bw, bh)
+  local sizes = {}
+  for _, s in ipairs(M.SCALES) do
+    local w, h = M.monitorSize(bw, bh, s)
+    sizes[#sizes + 1] = { s, w, h }
+  end
+  return { name = bw .. "x" .. bh, isMonitor = true, sizes = sizes }
+end
+
+-- Parses "2x1,3x2,..." (monitor sizes in blocks) into { {2, 1}, {3, 2}, ... },
+-- or nil, error.
+function M.parseBlockList(text)
+  local list = {}
+  for item in (text or ""):gmatch("[^,%s]+") do
+    local bw, bh = item:match("^(%d+)[xX](%d+)$")
+    bw, bh = tonumber(bw), tonumber(bh)
+    -- (servers can allow monitors bigger than the default 8x6 maximum)
+    if not bw or bw < 1 or bh < 1 or bw > 64 or bh > 64 then
+      return nil, "not a monitor size in blocks (like 3x2): " .. item
+    end
+    list[#list + 1] = { bw, bh }
+  end
+  if #list == 0 then return nil, "no monitor sizes given" end
+  return list
+end
+
+-- Where an image `len` cells long starts on a screen `screen` cells long
+-- when centred: the number of cells before it (negative = cropped).
+-- drawImage uses this, so the rulers below always match what is shown.
+function M.offset(len, screen) return floor((screen - len) / 2) end
+
+-- The image cells (1-based, inclusive) visible in that case.
+function M.visibleSpan(len, screen)
+  local off = M.offset(len, screen)
+  return max(1, 1 - off), min(len, screen - off)
+end
+
+-- For an image of w x h cells shown on every display of `list` (displays,
+-- e.g. from M.virtual) with drawImage's scale choice for `mode`: how many
+-- of the displays show each column (cols[1..w]) and row (rows[1..h]).
+-- A column shown by all #list displays is always visible, by none never.
+function M.coverage(w, h, list, mode)
+  local cols, rows = {}, {}
+  for x = 1, w do cols[x] = 0 end
+  for y = 1, h do rows[y] = 0 end
+  for _, d in ipairs(list) do
+    local scale = M.chooseScale(d, w, h, mode or "compromise")
+    local mw, mh
+    for _, s in ipairs(d.sizes) do if s[1] == scale then mw, mh = s[2], s[3] end end
+    local a, b = M.visibleSpan(w, mw)
+    for x = a, b do cols[x] = cols[x] + 1 end
+    a, b = M.visibleSpan(h, mh)
+    for y = a, b do rows[y] = rows[y] + 1 end
+  end
+  return cols, rows
+end
+
 -- Whether a monitor_resize event for this display means the monitor itself
 -- changed (blocks added or removed), so it must be measured again. Changing
 -- the text scale fires monitor_resize too - also our own changes, from
@@ -227,8 +297,8 @@ function M.drawImage(d, img, mode)
   adimg.applyPalette(win, img.palette)
   win.setBackgroundColour(2 ^ adimg.HEX_TO_IDX[M.edgeColour(img)])
   win.clear()
-  local x0 = floor((mw - img.w) / 2) + 1
-  local y0 = floor((mh - img.h) / 2) + 1
+  local x0 = M.offset(img.w, mw) + 1
+  local y0 = M.offset(img.h, mh) + 1
   local skip = x0 < 1 and 1 - x0 or 0 -- columns cropped on the left
   local rows = img.composed or adimg.compose(img)
   img.composed = rows
