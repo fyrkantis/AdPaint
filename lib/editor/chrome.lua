@@ -58,9 +58,17 @@ return function(ed)
     win.setBackgroundColour(2 ^ col.bar); win.clearLine()
     local sw = ed.swatchWidth()
     local pal = ed.palette()
+    -- legend letters use the palette's darkest or brightest slot, whichever
+    -- stands out more on the swatch (slots 15 / 0 aren't always black /
+    -- white, e.g. with palette files ordered dark to light)
+    local darkest, brightest = 0, 0
+    for c = 1, 15 do
+      if adimg.dist(pal[c], 0) < adimg.dist(pal[darkest], 0) then darkest = c end
+      if adimg.dist(pal[c], 0xFFFFFF) < adimg.dist(pal[brightest], 0xFFFFFF) then brightest = c end
+    end
     for c = 0, 15 do
       local mark = " "
-      local fg = adimg.dist(pal[c], 0) > adimg.dist(pal[c], 0xFFFFFF) and 15 or 0
+      local fg = adimg.dist(pal[c], pal[darkest]) > adimg.dist(pal[c], pal[brightest]) and darkest or brightest
       if sel then
         if c == sel.box.fg then mark = "F" end
         if c == sel.box.bg then mark = mark == "F" and "*" or "B" end
