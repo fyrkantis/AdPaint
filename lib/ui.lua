@@ -207,12 +207,28 @@ function M.new(ctx)
   -- Dialogs
   ---------------------------------------------------------------------------
 
+  -- A letter key is followed by its char event. When a key closes a dialog
+  -- that char must not reach whatever comes next (e.g. a selected text
+  -- box), so this drops pending char events (other events are kept).
+  function U.dropChars()
+    os.queueEvent("adpaint_flush")
+    local keep = {}
+    while true do
+      local ev = { os.pullEventRaw() }
+      if ev[1] == "adpaint_flush" then break end
+      if ev[1] ~= "char" then keep[#keep + 1] = ev end
+    end
+    for _, ev in ipairs(keep) do os.queueEvent(table.unpack(ev)) end
+  end
+
   -- Text input. Returns the entered string, or nil when cancelled.
   -- `complete(text)` may return a list of suffixes (like read()'s completion):
   -- the current one is shown grayed out after the text. Tab (or tapping the
   -- suggestion) accepts it, Up/Down cycle through the alternatives.
   -- onChange(text) is called whenever the text changes (for live previews).
-  function U.prompt(label, default, complete, onChange)
+  -- quitChars (optional, e.g. "qQ"): characters that close the prompt
+  -- instead of being typed; it then returns nil, "quit".
+  function U.prompt(label, default, complete, onChange, quitChars)
     -- A key that opened this prompt (shortcut or a choose() answer) is
     -- followed by its char event: drop it so it doesn't end up in the text.
     os.queueEvent("adpaint_flush")
@@ -272,6 +288,8 @@ function M.new(ctx)
           elseif comps and x >= fieldX and x <= fieldEnd then
             text = text .. comps[ci]; pos = #text; recomplete()
           end
+        elseif e == "char" and quitChars and quitChars:find(ev[2], 1, true) then
+          return true, { nil, "quit" }
         elseif e == "char" or e == "paste" then
           text = text:sub(1, pos) .. ev[2] .. text:sub(pos + 1)
           pos = pos + #ev[2]
@@ -296,7 +314,7 @@ function M.new(ctx)
         end
         return true, false
       end)
-      if result then return result[1] end
+      if result then return result[1], result[2] end
     end
   end
 
@@ -317,10 +335,10 @@ function M.new(ctx)
         if ev[2] == keys.enter or ev[2] == keys.numPadEnter then return true, options[1][2] end
         local name = keys.getName(ev[2])
         for _, o in ipairs(options) do
-          if name and #name == 1 and o[1]:sub(1, 1):lower() == name then return true, o[2] end
+          if name and #name == 1 and o[1]:sub(1, 1):lower() == name then U.dropChars(); return true, o[2] end
         end
         -- Q cancels (no option starts with Q); not when held down (e.g. from Ctrl+Q)
-        if ev[2] == keys.q and not ev[3] then return true, nil end
+        if ev[2] == keys.q and not ev[3] then U.dropChars(); return true, nil end
       end
     end)
   end
@@ -375,7 +393,7 @@ function M.new(ctx)
       elseif ev[1] == "key" then
         local k = ev[2]
         if k == keys.enter or k == keys.numPadEnter then return true, true
-        elseif k == keys.q and not ev[3] then return true, false
+        elseif k == keys.q and not ev[3] then U.dropChars(); return true, false
         elseif k == keys.left and (pick - 1) % 3 > 0 then pick = pick - 1
         elseif k == keys.right and (pick - 1) % 3 < 2 then pick = pick + 1
         elseif k == keys.up and pick > 3 then pick = pick - 3
@@ -455,7 +473,7 @@ function M.new(ctx)
       elseif e == "key" then
         local k = ev[2]
         if k == keys.enter or k == keys.numPadEnter or k == keys.q or k == keys.backspace then
-          if not ev[3] then return true end -- ignore auto-repeat
+          if not ev[3] then U.dropChars(); return true end -- ignore auto-repeat
         elseif k == keys.down then scroll(1)
         elseif k == keys.up then scroll(-1)
         elseif k == keys.space then scroll(step())

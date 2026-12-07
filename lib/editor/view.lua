@@ -43,6 +43,21 @@ return function(ed)
 
   function ed.clampView(d) store(d, render.clamp(view(d), d.img)) end
 
+  -- Pans so the image is in the middle of the canvas area (a big one shows
+  -- its middle). Used for every new tab.
+  function ed.centreView(d)
+    local v = view(d)
+    local img = d.img
+    if v.zw then
+      d.vx = floor((img.pw - floor(v.w / v.zw)) / 2)
+      d.vy = floor((img.ph - floor(v.h / v.zh)) / 2)
+    else
+      d.vx = floor((img.w - v.w) / 2) * 2
+      d.vy = floor((img.h - v.h) / 2) * 3
+    end
+    ed.clampView(d)
+  end
+
   -- Keeps the pixel under (cxs, cys) (default: the view centre) in place.
   function ed.setZoom(level, cxs, cys)
     local d = ed.doc()

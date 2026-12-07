@@ -158,6 +158,7 @@ adview setup | help
   several ads the same colors. Up to 16 colors are used.
 * Layout, top to bottom: tabs, canvas, a **settings bar** for the current tool, the palette, and
   the tool bar. Tools show as icon + name, or just icons on narrow screens (pocket computers).
+* Opened and new images start centred in the canvas area (a big one shows its middle).
 * Tabs: the top row. `=` opens the menu, `×` closes a tab, `+` adds a blank canvas.
   The two arrows at the top right are undo and redo (also Ctrl+Z / Ctrl+Y).
   Opening a PNG/JPEG/BMP imports it. Dragging image files onto the window imports them too.
@@ -194,7 +195,8 @@ adview setup | help
   the anchor picker, the choice bars at the bottom (Resize, Color palette, ...) and Help.
   Text fields have no key for it (Q types a Q); use their Cancel button.
   Ctrl+E (or just E) edits the L color (also in the menu): separate R, G and B values with `<<` `<` `>` `>>`
-  buttons (steps of 16 / 1), tap a value to type it, or `Hex...` for a hex code. Keyboard:
+  buttons (steps of 16 / 1), tap a value to type it, or `Hex...` for a hex code (Enter there
+  applies it and closes the editor, Q closes the editor without changes). Keyboard:
   Up/Down pick a channel, Left/Right step (Shift: 16), digits type a value. Every change is
   previewed live; Cancel restores the color.
 * **Touch monitors** (`-m`, taps only): the palette row gets a "Sets L / Sets R" toggle that

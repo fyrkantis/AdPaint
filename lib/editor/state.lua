@@ -102,6 +102,7 @@ return function(ed)
     ed.cur = #ed.docs
     ed.sel = nil
     ed.applyPalette()
+    ed.centreView(d)
   end
 
   function ed.blankDoc(w, h)

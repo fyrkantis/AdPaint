@@ -195,7 +195,7 @@ return function(ed)
       elseif ev[1] == "key" then
         local k = ev[2]
         if k == keys.enter or k == keys.numPadEnter then ed.textInsert(string.char(SPECIAL_CHARS[pick]))
-        elseif (k == keys.q and not ev[3]) or k == keys.tab then return true
+        elseif (k == keys.q and not ev[3]) or k == keys.tab then U.dropChars(); return true
         elseif k == keys.left then pick = max(1, pick - 1)
         elseif k == keys.right then pick = min(#SPECIAL_CHARS, pick + 1)
         elseif k == keys.up then pick = max(1, pick - cols)
@@ -207,11 +207,13 @@ return function(ed)
   ---------------------------------------------------------------------------
   -- Colors
   ---------------------------------------------------------------------------
+  -- Returns the color typed, or nil and "quit" when Q (not a hex digit)
+  -- closed it.
   local function hexPrompt(idx, start, preview)
-    local r = U.prompt(("Color %d hex RRGGBB: "):format(idx), ("%06x"):format(start), nil, function(t)
+    local r, how = U.prompt(("Color %d hex RRGGBB: "):format(idx), ("%06x"):format(start), nil, function(t)
       preview(parseColor(t) or start)
-    end)
-    return r and parseColor(r)
+    end, "qQ")
+    return r and parseColor(r), how
   end
 
   -- Stores a new palette (a copy of the current one with slot idx = c) in
@@ -297,8 +299,10 @@ return function(ed)
               if y == b[2] and x >= b[1] and x <= b[3] then
                 local a = b[4]
                 if a == "hex" then
-                  local c = hexPrompt(idx, value(), preview)
-                  if c then v = { adimg.rgb(c) } end
+                  -- Enter there finishes the whole edit, Q cancels it
+                  local c, how = hexPrompt(idx, value(), preview)
+                  if c then v = { adimg.rgb(c) }; return true, true end
+                  if how == "quit" then return true, false end
                 elseif a[2] == "type" then typeChannel(a[1])
                 else step(a[1], a[2]) end
               end
@@ -311,7 +315,7 @@ return function(ed)
         elseif ev[1] == "key" then
           local k = ev[2]
           if k == keys.enter or k == keys.numPadEnter then return true, true
-          elseif k == keys.q and not ev[3] then return true, false
+          elseif k == keys.q and not ev[3] then U.dropChars(); return true, false
           elseif k == keys.up then ch = (ch - 2) % 3 + 1; typed = nil
           elseif k == keys.down or k == keys.tab then ch = ch % 3 + 1; typed = nil
           elseif k == keys.left then step(ch, U.mods.shift and -16 or -1)
