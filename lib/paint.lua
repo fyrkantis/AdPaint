@@ -270,6 +270,18 @@ function M.boxAt(img, cx, cy)
   end
 end
 
+-- The text box and line (1-based) whose last character is just left of
+-- cell (cx, cy), i.e. clicking there continues typing at the line's end.
+function M.boxEndAt(img, cx, cy)
+  local text = img.text
+  for i = #text, 1, -1 do
+    local b = text[i]
+    local line = cy + 1 - b.y + 1
+    local l = b.lines[line]
+    if l and cx + 1 == b.x + #l then return b, line end
+  end
+end
+
 -- Cells covered by the text layer: map[cy * w + cx] (0-based) =
 -- { char, fg, bg or nil (transparent) }.
 function M.textMap(img)

@@ -96,10 +96,36 @@ return function(ed)
     return d
   end
 
+  -- A name for a copy of `path` that is neither open nor on disk:
+  -- "ad.adi" -> "ad-copy.adi", "ad-copy2.adi", ...
+  local function copyPath(path)
+    local base, ext = path:match("^(.-)(%.[^%./]*)$")
+    if not base then base, ext = path, "" end
+    local n = 1
+    while true do
+      local p = base .. "-copy" .. (n > 1 and n or "") .. ext
+      local open = false
+      for _, d in ipairs(ed.docs) do if d.path == p then open = true end end
+      if not open and not fs.exists(p) then return p end
+      n = n + 1
+    end
+  end
+
   function ed.openPath(path)
     path = shell.resolve(path)
-    for i, d in ipairs(ed.docs) do
-      if d.path == path then ed.cur = i; ed.applyPalette(); return d end
+    for _, d in ipairs(ed.docs) do
+      if d.path == path then
+        -- already open: open it again as an unsaved copy (from disk, or the
+        -- open one if it was never saved)
+        local data = fs.exists(path) and not fs.isDir(path) and cli.readFile(path) or adimg.serialize(d.img)
+        local img, err = adimg.parse(data, true)
+        if not img then ed.setStatus(tostring(err)); return end
+        local copy = ed.newDoc(img, copyPath(path))
+        copy.dirty = true
+        ed.addDoc(copy)
+        ed.setStatus("Opened a copy: " .. fs.getName(copy.path), 6)
+        return copy
+      end
     end
     if not fs.exists(path) or fs.isDir(path) then
       -- a new file: blank canvas that will be saved under this name

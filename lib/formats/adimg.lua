@@ -314,6 +314,18 @@ function M.dist(a, b)
   return (2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db
 end
 
+-- The darkest slot of a palette (nil = default): the one nearest to black.
+-- Used for bars around images that don't fill a screen or canvas.
+function M.darkest(palette)
+  palette = palette or M.DEFAULT_PALETTE
+  local best, bd = 15, math.huge
+  for i = 0, 15 do
+    local d = M.dist(palette[i], 0)
+    if d < bd then best, bd = i, d end
+  end
+  return best
+end
+
 -- Where a sw x sh picture goes in a tw x th area (any units, e.g. pixels):
 --   "stretch" fills the area exactly, "fit" keeps the aspect ratio and
 --   leaves bars, "fill" keeps the aspect ratio and crops the overflow.

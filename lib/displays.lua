@@ -266,24 +266,9 @@ end
 ---------------------------------------------------------------------------
 -- Drawing
 ---------------------------------------------------------------------------
--- The most common color (hex digit) along an image's edge, used for bars.
-function M.edgeColor(img)
-  local count, best, bc = {}, "f", -1
-  local function add(c) count[c] = (count[c] or 0) + 1; if count[c] > bc then best, bc = c, count[c] end end
-  for cy = 1, img.h do
-    local bg = img.rows[cy][3]
-    if cy == 1 or cy == img.h then
-      for cx = 1, img.w do add(bg:sub(cx, cx)) end
-    else
-      add(bg:sub(1, 1)); add(bg:sub(-1))
-    end
-  end
-  return best
-end
-
 -- Shows an image (loaded, or with .px only, e.g. from convert) centred on the
 -- display, choosing the text scale by `mode` on monitors; bars around it
--- use its edge color, and it is cropped when bigger. The palette and the
+-- use its palette's darkest color, and it is cropped when bigger. The palette and the
 -- picture switch at once.
 function M.drawImage(d, img, mode)
   local out = d.out
@@ -295,7 +280,7 @@ function M.drawImage(d, img, mode)
   local mw, mh = out.getSize()
   local win = window.create(out, 1, 1, mw, mh, false)
   adimg.applyPalette(win, img.palette)
-  win.setBackgroundColor(2 ^ adimg.HEX_TO_IDX[M.edgeColor(img)])
+  win.setBackgroundColor(2 ^ adimg.darkest(img.palette)) -- bars: the darkest color
   win.clear()
   local x0 = M.offset(img.w, mw) + 1
   local y0 = M.offset(img.h, mh) + 1

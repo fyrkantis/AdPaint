@@ -513,9 +513,9 @@ function M.import(data, opts)
   if not ok then return nil, tostring(R) end
   R, G, B = orient(R, G, B, rw, rh, info.orientation, dw, dh)
   if dw ~= tw or dh ~= th or ox ~= 0 or oy ~= 0 then
-    -- place the picture: bars (fit) get the background color, overflow
-    -- (fill) is cropped
-    local br, bg, bb = adimg.rgb(opts.background or 0xFFFFFF)
+    -- place the picture: bars (fit) are black, which quantising turns into
+    -- the palette's darkest (allowed) color; overflow (fill) is cropped
+    local br, bg, bb = 0, 0, 0
     local R2, G2, B2 = {}, {}, {}
     for y = 0, th - 1 do
       local sy = y - oy

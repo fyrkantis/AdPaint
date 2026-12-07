@@ -50,7 +50,12 @@ return function(ed)
         local line = cy + 1 - b.y + 1
         ed.selectBox(b, line, min(#b.lines[line], cx + 1 - b.x))
       else
-        ed.newBox(cx, cy)
+        local eb, line = paint.boxEndAt(img, cx, cy)
+        if eb then
+          ed.selectBox(eb, line, #eb.lines[line]) -- just after the end: keep typing
+        else
+          ed.newBox(cx, cy)
+        end
       end
       ed.drag = { kind = "text", cx = cx, cy = cy }
     end

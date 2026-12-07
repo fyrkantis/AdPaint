@@ -125,7 +125,7 @@ adview setup | help
   changed or removed by other programs while adview runs; unreadable files are skipped. With
   nothing to show, every display says "No image". Ctrl+T stops (Q too, on the terminal).
 * Text scale per monitor: **bars** uses the biggest scale at which the whole image fits (bars in
-  the image's edge color around it), **fill** the smallest scale at which the image covers the
+  the darkest color of the image's palette around it), **fill** the smallest scale at which the image covers the
   monitor (cropped, centred), and **compromise** (default) whichever scale gives the least bars +
   cropping, with cropping counting double.
 * A single image file just stays on the monitors after adview exits (on the terminal, a key
@@ -160,6 +160,8 @@ adview setup | help
 * Tabs: the top row. `=` opens the menu, `×` closes a tab, `+` adds a blank canvas.
   The two arrows at the top right are undo and redo (also Ctrl+Z / Ctrl+Y).
   Opening a PNG/JPEG/BMP imports it. Dragging image files onto the window imports them too.
+  Opening a file that is already open opens it again as an unsaved copy (`name-copy.adi`,
+  `name-copy2.adi`, ...), so the original tab stays as it is.
 * Left click paints with the **L** color and right click with **R**; pick both in the palette row.
   Each tab remembers its own L/R; a new tab starts with the darkest and brightest color
   (black / white with the default palette).
@@ -173,14 +175,15 @@ adview setup | help
   **scale the image** (text boxes move along). Resizing the canvas asks which corner, side or
   the centre to keep the image at (tap a square twice, or use the arrows and Enter). Scaling
   always gives exactly the size you enter; if that changes the aspect ratio you choose **Bars**
-  (keep the ratio, bars in the R color), **Fill** (keep the ratio, crop the overflow) or
+  (keep the ratio, bars in the palette's darkest color), **Fill** (keep the ratio, crop the overflow) or
   **Stretch**, and for Bars/Fill an anchor (centre by default).
 * Every prompt and question on the bottom row has touch buttons (OK/Cancel, Save/Discard/Cancel...),
   so nothing gets stuck on a touch-only monitor. File prompts suggest completions (grayed out):
   Tab, Right or tapping the field accepts, Up/Down cycles.
 * Panning: middle-drag, the arrow keys (hold Shift for bigger steps), the scroll wheel
   (hold Shift to scroll sideways), or the Pan tool.
-* Text tool: click to add a box or select one, type to edit it (Enter adds a line), drag or use
+* Text tool: click to add a box or select one (clicking just after the end of a line continues
+  that line), type to edit it (Enter adds a line), drag or use
   the settings bar's arrows to move it. While a box is selected, L/R in the palette set the text
   and background color, "No bg" makes the background transparent, and **Chars** opens a grid of
   special characters the keyboard can't type (the CC font's symbols); tap one to insert it. When zoomed in, text boxes get a thin frame (yellow when selected)
@@ -212,7 +215,7 @@ Files dropped while a prompt is open are imported once it closes. CC: Tweaked li
 dropped file can be (server config `upload_max_size`), so very large photos may need shrinking first.
 
 You choose the size in cells (a cell is 2x3 pixels; if it changes the aspect ratio you get the
-same Bars / Fill / Stretch choice as when scaling, with bars in the R color), **dithering**
+same Bars / Fill / Stretch choice as when scaling, with bars in the palette's darkest color), **dithering**
 (palette PNGs offer "None" first), an **optimised** palette (stored in the file and applied to the
 monitor), the **default** CC palette or a palette **file** (`.pal`, `.gpl` or `.hex`: the image uses
 exactly its colors, e.g. to give several ads the same colors), and, unless you picked a file,
