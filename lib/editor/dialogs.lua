@@ -35,7 +35,8 @@ local HELP = {
   "sometimes, red always. Keep text in green. 'Ruler",
   "sizes...' sets the monitor sizes (in blocks) or resets them.",
   "",
-  "Color palette...: import or export palette files.",
+  "Color palette...: import or export palette files (an",
+  ".adi file can be imported to use its palette).",
   "Import: Match keeps the look, Replace recolors.",
   "",
   "Q closes popups (pickers, color editor, choices, help).",
@@ -336,8 +337,8 @@ return function(ed)
     ed.applyPalette()
   end
 
-  -- Palette files (written as hex; JASC .pal and GIMP .gpl can be read too;
-  -- see lib/formats/palette.lua).
+  -- Palette files (hex colors; an .adi image can be read as one too; see
+  -- lib/formats/palette.lua).
   -- Asks for one and reads it. Returns its colors, or nil.
   function ed.askPaletteFile(label)
     local r = U.prompt(label or "Palette file: ", "", ed.completePath)

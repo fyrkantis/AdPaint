@@ -153,8 +153,9 @@ adview setup | help
   new colors into the slots, recoloring the picture), **Export** the image's 16 colors, or
   **Reset** to the default CC colors. Exported files hold the colors as hex, separated by spaces
   (`f0f0f0 f2b233 ...`, like the palette line of an .adi file). Importing also reads hex files
-  with one color per line (lospec.com), JASC `.pal` (Aseprite) and GIMP `.gpl` files. Up to 16
-  colors are used.
+  with one color per line (lospec.com, Paint.NET's AARRGGBB too) and **.adi images**: picking an
+  .adi file uses that image's palette (the default CC colors if it has none), handy for giving
+  several ads the same colors. Up to 16 colors are used.
 * Layout, top to bottom: tabs, canvas, a **settings bar** for the current tool, the palette, and
   the tool bar. Tools show as icon + name, or just icons on narrow screens (pocket computers).
 * Tabs: the top row. `=` opens the menu, `×` closes a tab, `+` adds a blank canvas.
@@ -217,9 +218,9 @@ dropped file can be (server config `upload_max_size`), so very large photos may 
 You choose the size in cells (a cell is 2x3 pixels; if it changes the aspect ratio you get the
 same Bars / Fill / Stretch choice as when scaling), the **dithering** strength (0-100, default 0 =
 none; about 80 suits photos), an **optimised** palette (stored in the file and applied to the
-monitor), the **default** CC palette or a palette **file** (the image uses exactly its colors, e.g.
-to give several ads the same colors), and, unless you picked a file, how many **colors** (2-16)
-the image may use.
+monitor), the **default** CC palette or a palette **file** or .adi image (the image uses exactly
+its colors, e.g. to give several ads the same colors), and, unless you picked a file, how many
+**colors** (2-16) the image may use.
 
 Bars get a palette slot of their own when the image uses fewer than 16 colors: the darkest of
 the spare slots, so recoloring that slot later changes only the bars. With all 16 colors in use

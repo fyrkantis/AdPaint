@@ -1,54 +1,35 @@
 -- palette: reading and writing color palette files, so palettes can be
--- shared between images and with other programs (Aseprite, GIMP, lospec).
+-- shared between images (and with lospec.com and the like).
 --
 -- Writes hex: the colors as RRGGBB, separated by spaces, on one line
 -- (like the palette line of an .adi file).
 -- Reads (detected from the contents):
---   hex              RRGGBB / #RRGGBB values separated by spaces or new
---                    lines (also AARRGGBB, as Paint.NET writes); lines
---                    starting with ; # or -- are comments
---   JASC-PAL (.pal)  "JASC-PAL", "0100", count, then "R G B" lines
---   GIMP (.gpl)      "GIMP Palette", then "R G B [name]" lines
+--   hex    RRGGBB / #RRGGBB values separated by spaces or new lines (also
+--          AARRGGBB, as Paint.NET writes); lines starting with ; # or --
+--          are comments
+--   .adi   an image: its palette (the default CC colors if it has none)
 -- Colors are 0xRRGGBB numbers; a palette is a list of 1..16 of them (more
 -- are cut off). An image palette has slots 0..15 (see adimg.DEFAULT_PALETTE).
 local adimg = require("lib.formats.adimg")
 
 local M = {}
-local floor = math.floor
-
-local function rgb3(r, g, b)
-  r, g, b = tonumber(r), tonumber(g), tonumber(b)
-  if not (r and g and b) or r > 255 or g > 255 or b > 255 then return nil end
-  return floor(r) * 65536 + floor(g) * 256 + floor(b)
-end
 
 -- Parses a palette file's contents. Returns colors (list), or nil, error.
 -- A second result `cut` is true when the file had more than 16 colors.
 function M.parse(text)
   text = text:gsub("\r", "")
+  if text:sub(1, 6) == "ADIMG " then
+    local img, err = adimg.parse(text)
+    if not img then return nil, err end
+    return M.fromSlots(img.palette)
+  end
   local cols = {}
-  local first = text:match("^%s*([^\n]*)") or ""
-  if first:match("^JASC%-PAL") or first:match("^GIMP Palette") then
-    local jasc = first:match("^JASC%-PAL") ~= nil
-    local n = 0
-    for line in text:gmatch("[^\n]+") do
-      n = n + 1
-      -- JASC: line 2 is the version and line 3 the count, both single numbers
-      local r, g, b = line:match("^%s*(%d+)%s+(%d+)%s+(%d+)")
-      if r and not (jasc and n <= 3) then
-        local c = rgb3(r, g, b)
-        if not c then return nil, "bad color: " .. line end
-        cols[#cols + 1] = c
-      end
-    end
-  else
-    for line in text:gmatch("[^\n]+") do
-      if not line:match("^%s*;") and not line:match("^%s*%-%-") and not line:match("^%s*#%X") then
-        for word in line:gmatch("[^%s,]+") do
-          local hex = word:match("^#?(%x%x%x%x%x%x)$") or word:match("^#?%x%x(%x%x%x%x%x%x)$")
-          if not hex then return nil, "not a palette file (hex, JASC .pal or GIMP .gpl)" end
-          cols[#cols + 1] = tonumber(hex, 16)
-        end
+  for line in text:gmatch("[^\n]+") do
+    if not line:match("^%s*;") and not line:match("^%s*%-%-") and not line:match("^%s*#%X") then
+      for word in line:gmatch("[^%s,]+") do
+        local hex = word:match("^#?(%x%x%x%x%x%x)$") or word:match("^#?%x%x(%x%x%x%x%x%x)$")
+        if not hex then return nil, "not a palette file (hex colors or an .adi image)" end
+        cols[#cols + 1] = tonumber(hex, 16)
       end
     end
   end

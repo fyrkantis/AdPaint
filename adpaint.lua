@@ -31,7 +31,8 @@ local USAGE_CONVERT = [[
        --height <n>   height (default: keep aspect)
    -c, --colors <n>   colors to use, 2-16 (16)
    -p, --palette <p>  optimised (default), default,
-                      or a palette file to use
+                      or a palette file / .adi
+                      image whose colors to use
    -d, --dither <n>   dithering strength 0-100 (0:
                       none, default; photos ~80)
        --mode <m>     bars (default)/fill/stretch
