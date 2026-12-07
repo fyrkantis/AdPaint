@@ -1,6 +1,6 @@
 -- Converts PNG / JPEG / BMP files into adimg images: decode -> resample to
--- the 2x3 pixel grid -> (optionally) optimise a 16 colour palette ->
--- quantise with the "two colours per cell" constraint (+ optional dithering).
+-- the 2x3 pixel grid -> (optionally) optimise a 16 color palette ->
+-- quantise with the "two colors per cell" constraint (+ optional dithering).
 local adimg = require("lib.formats.adimg")
 local decode = require("lib.formats.decode")
 
@@ -28,10 +28,10 @@ end
 -- Resampling
 ---------------------------------------------------------------------------
 
--- hist (optional table): filled with exact source colours -> pixel counts
--- (stops counting past 4096 distinct colours: hist.overflow = true).
--- crisp: when shrinking an image with few colours, give every target pixel
--- one real source colour instead of an average (used when not dithering).
+-- hist (optional table): filled with exact source colors -> pixel counts
+-- (stops counting past 4096 distinct colors: hist.overflow = true).
+-- crisp: when shrinking an image with few colors, give every target pixel
+-- one real source color instead of an average (used when not dithering).
 local function resample(data, info, rw, rh, bg, yield, hist, crisp)
   local dec = decode.decoder(info.format)
   local sw, sh = info.w, info.h
@@ -92,8 +92,8 @@ local function resample(data, info, rw, rh, bg, yield, hist, crisp)
       end
     end
   end
-  -- pixel art while shrinking: remember which exact colours fall into each
-  -- target pixel, so we can pick a real colour later instead of a blend
+  -- pixel art while shrinking: remember which exact colors fall into each
+  -- target pixel, so we can pick a real color later instead of a blend
   local areas = crisp and hist and sw >= rw and sh >= rh and {} or nil
   local axmap
   if areas then
@@ -149,7 +149,7 @@ local function resample(data, info, rw, rh, bg, yield, hist, crisp)
     else R[i], G[i], B[i] = bgr, bgg, bgb end
   end
   if areas and not hist.overflow then
-    -- each target pixel takes one exact source colour: of the colours
+    -- each target pixel takes one exact source color: of the colors
     -- covering at least a quarter of its area, the one that is rarest in
     -- the whole image (thin lines and text beat the background)
     for i = 1, rw * rh do
@@ -208,8 +208,8 @@ end
 
 local function luma(c) local r, g, b = adimg.rgb(c); return r * 0.3 + g * 0.59 + b * 0.11 end
 
--- Picks the k colours of the default palette that represent the image best
--- (greedy: repeatedly add the colour that lowers the total error most).
+-- Picks the k colors of the default palette that represent the image best
+-- (greedy: repeatedly add the color that lowers the total error most).
 local function defaultSubset(R, G, B, n, k, yield)
   local pts = samplePoints(R, G, B, n, 3000)
   local DP = adimg.DEFAULT_PALETTE
@@ -244,9 +244,9 @@ local function defaultSubset(R, G, B, n, k, yield)
   return chosen
 end
 
--- Turns a list of chosen 0xRRGGBB colours into a 16 slot palette: the
--- colours (bright -> dark) in slots 0..n-1, spare slots filled with default
--- colours that differ most from them (so there is something left to draw
+-- Turns a list of chosen 0xRRGGBB colors into a 16 slot palette: the
+-- colors (bright -> dark) in slots 0..n-1, spare slots filled with default
+-- colors that differ most from them (so there is something left to draw
 -- with). Returns palette, allowed (the slots the image may use).
 local function finishPalette(cols)
   local seen, uniq = {}, {}
@@ -278,9 +278,9 @@ local function finishPalette(cols)
   return pal, allowed
 end
 
--- Builds a custom palette with k colours fitted to the image: median cut
+-- Builds a custom palette with k colors fitted to the image: median cut
 -- that always splits the box with the largest total squared error (so a
--- big flat background doesn't eat all the colours), then weighted k-means.
+-- big flat background doesn't eat all the colors), then weighted k-means.
 local function optimisePalette(R, G, B, n, yield, k)
   k = k or 16
   local pts = samplePoints(R, G, B, n, 12000)
@@ -293,7 +293,7 @@ local function optimisePalette(R, G, B, n, yield, k)
       local p = pts[i]
       vr, vg, vb = vr + (p[1] - mr) ^ 2, vg + (p[2] - mg) ^ 2, vb + (p[3] - mb) ^ 2
     end
-    vr, vg, vb = vr * 2, vg * 4, vb * 3 -- same weights as the colour distance
+    vr, vg, vb = vr * 2, vg * 4, vb * 3 -- same weights as the color distance
     b.err = vr + vg + vb
     b.ch = (vr >= vg and vr >= vb) and 1 or (vg >= vb and 2 or 3)
     b.mean = { mr, mg, mb }
@@ -356,9 +356,9 @@ local function optimisePalette(R, G, B, n, yield, k)
   return finishPalette(cols)
 end
 
--- Pixel art / logos: use the source's exact colours. If there are more
+-- Pixel art / logos: use the source's exact colors. If there are more
 -- than k, pick them weighted farthest-first: start with the most common
--- colour, then repeatedly add the colour with the largest
+-- color, then repeatedly add the color with the largest
 -- (pixel count x distance to everything chosen so far).
 local function pixelArtPalette(hist, k)
   local list = {}
@@ -388,7 +388,7 @@ local function pixelArtPalette(hist, k)
 end
 
 ---------------------------------------------------------------------------
--- Quantisation with the 2-colours-per-cell constraint
+-- Quantisation with the 2-colors-per-cell constraint
 ---------------------------------------------------------------------------
 
 local function quantise(R, G, B, cw, ch, palette, dither, yield, allowed)
@@ -406,7 +406,7 @@ local function quantise(R, G, B, cw, ch, palette, dither, yield, allowed)
   for cy = 0, ch - 1 do
     for cx = 0, cw - 1 do
       local base = cy * 3 * pw + cx * 2 + 1
-      -- distances of the 6 pixels to every palette colour
+      -- distances of the 6 pixels to every palette color
       local cand, ncand = {}, 0
       local isCand = {}
       for p = 1, 6 do
@@ -448,7 +448,7 @@ local function quantise(R, G, B, cw, ch, palette, dither, yield, allowed)
           local da = 2 * dr * dr + 4 * dg * dg + 3 * db * db
           dr, dg, db = vr - PR[bb], vg - PG[bb], vb - PB[bb]
           c = (2 * dr * dr + 4 * dg * dg + 3 * db * db) < da and bb or ba
-          -- diffuse 85% of the error: full FS gets noisy with only 2 colours/cell
+          -- diffuse 85% of the error: full FS gets noisy with only 2 colors/cell
           local er, eg, eb = (vr - PR[c]) * 0.85, (vg - PG[c]) * 0.85, (vb - PB[c]) * 0.85
           local x = cx * 2 + (p - 1) % 2
           local y = cy * 3 + floor((p - 1) / 2)
@@ -486,10 +486,10 @@ end
 
 -- Imports an encoded image file (string) into a new adimg image.
 -- opts: w, h (cells), dither (bool), optimise (bool: custom palette),
---       colours (2..16, how many palette colours the image may use),
---       palette (a list of 1..16 0xRRGGBB colours, e.g. from a palette file:
+--       colors (2..16, how many palette colors the image may use),
+--       palette (a list of 1..16 0xRRGGBB colors, e.g. from a palette file:
 --       the image uses exactly these, in slots 0.., and ignores optimise
---       and colours),
+--       and colors),
 --       mode ("stretch" (default), "fit" or "fill") with anchor ax, ay,
 --       background (0xRRGGBB used behind transparent pixels), yield, status(msg)
 function M.import(data, opts)
@@ -505,15 +505,15 @@ function M.import(data, opts)
   if info.orientation >= 5 then rw, rh = dh, dw end
   local status = opts.status or function() end
   status("Decoding " .. info.format:upper() .. " " .. info.w .. "x" .. info.h .. "...")
-  -- Images with few colours (logos, pixel art, maps) keep their exact
-  -- colours; photos (more than 4096 colours) get a fitted palette instead.
+  -- Images with few colors (logos, pixel art, maps) keep their exact
+  -- colors; photos (more than 4096 colors) get a fitted palette instead.
   local hist = {}
   local ok, R, G, B = pcall(resample, data, info, rw, rh, opts.background or 0xFFFFFF, opts.yield, hist,
                             not opts.dither)
   if not ok then return nil, tostring(R) end
   R, G, B = orient(R, G, B, rw, rh, info.orientation, dw, dh)
   if dw ~= tw or dh ~= th or ox ~= 0 or oy ~= 0 then
-    -- place the picture: bars (fit) get the background colour, overflow
+    -- place the picture: bars (fit) get the background color, overflow
     -- (fill) is cropped
     local br, bg, bb = adimg.rgb(opts.background or 0xFFFFFF)
     local R2, G2, B2 = {}, {}, {}
@@ -534,7 +534,7 @@ function M.import(data, opts)
   end
   local palette = adimg.DEFAULT_PALETTE
   local custom, allowed = nil, nil
-  local k = math.max(2, math.min(16, opts.colours or 16))
+  local k = math.max(2, math.min(16, opts.colors or 16))
   if opts.palette then
     local pal = require("lib.formats.palette")
     palette = pal.toSlots(opts.palette)
@@ -550,7 +550,7 @@ function M.import(data, opts)
     end
     palette = custom
   elseif k < 16 then
-    status("Choosing colours...")
+    status("Choosing colors...")
     allowed = defaultSubset(R, G, B, tw * th, k, opts.yield)
   else
     allowed = {}
@@ -564,13 +564,13 @@ function M.import(data, opts)
 end
 
 -- Converts an image file into an adimg image with the same defaults as
--- "adpaint convert" (16 colours, optimised palette, dithering, bars when
+-- "adpaint convert" (16 colors, optimised palette, dithering, bars when
 -- the aspect ratio changes). opts as for M.import, plus: w and/or h may be
 -- left out (h alone keeps the aspect ratio; neither fits fitW x fitH, by
 -- default the terminal). Sizes are limited to 1..512 cells.
 -- Returns img or nil, error.
 function M.convertFile(path, opts)
-  local o = { colours = 16, optimise = true, dither = true, mode = "fit" }
+  local o = { colors = 16, optimise = true, dither = true, mode = "fit" }
   for k, v in pairs(opts or {}) do o[k] = v end
   local f = fs.open(path, "rb")
   if not f then return nil, "Cannot read " .. path end
@@ -587,7 +587,7 @@ function M.convertFile(path, opts)
   elseif o.h and not o.w then
     o.w = math.max(1, floor(o.h * 3 * info.dw / info.dh / 2 + 0.5))
   end
-  o.colours = math.max(2, math.min(16, floor(o.colours)))
+  o.colors = math.max(2, math.min(16, floor(o.colors)))
   local ok, img, ierr = pcall(M.import, data, o)
   if not ok then return nil, tostring(img) end
   if not img then return nil, tostring(ierr) end

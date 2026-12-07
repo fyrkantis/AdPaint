@@ -1,4 +1,4 @@
--- Editor state: documents (tabs), tool settings, colours, undo glue.
+-- Editor state: documents (tabs), tool settings, colors, undo glue.
 -- Every lib/editor module is installed into one shared table `ed`, which
 -- holds the editor's state and the functions modules call on each other.
 local adimg = require("lib.formats.adimg")
@@ -7,7 +7,7 @@ local history = require("lib.history")
 return function(ed)
   ed.docs, ed.cur = {}, 1
   ed.tool = "brush"
-  ed.primary, ed.secondary = 15, 0 -- L / R colours (black / white)
+  ed.primary, ed.secondary = 15, 0 -- L / R colors (black / white)
   ed.brushSize, ed.dither = 1, 8   -- dither: 1..8 (8 = solid)
   ed.showText = true
   ed.running = true
@@ -55,11 +55,11 @@ return function(ed)
   function ed.viewH() return ed.H - 4 end
 
   -- `skip`: a palette slot the interface must not use (the one being edited).
-  function ed.computeUi(skip) ed.U.pickColours(ed.palette(), skip) end
+  function ed.computeUi(skip) ed.U.pickColors(ed.palette(), skip) end
 
-  -- A tab's first L/R colours: the darkest and the brightest palette colour
+  -- A tab's first L/R colors: the darkest and the brightest palette color
   -- (black / white with the default palette).
-  local function resetColours()
+  local function resetColors()
     local pal = ed.palette()
     local dl, bl = math.huge, -1
     for i = 0, 15 do
@@ -70,19 +70,19 @@ return function(ed)
     end
   end
 
-  -- Every tab remembers its own L/R colours. `colourDoc` is the tab whose
-  -- colours are currently loaded into primary/secondary.
-  local colourDoc = nil
+  -- Every tab remembers its own L/R colors. `colorDoc` is the tab whose
+  -- colors are currently loaded into primary/secondary.
+  local colorDoc = nil
 
   -- Called whenever the current tab (or its palette) changes.
   function ed.applyPalette()
     adimg.applyPalette(ed.win, ed.palette())
     ed.computeUi()
     local d = ed.doc()
-    if d ~= colourDoc then
-      if colourDoc then colourDoc.primary, colourDoc.secondary = ed.primary, ed.secondary end
-      colourDoc = d
-      if d.primary then ed.primary, ed.secondary = d.primary, d.secondary else resetColours() end
+    if d ~= colorDoc then
+      if colorDoc then colorDoc.primary, colorDoc.secondary = ed.primary, ed.secondary end
+      colorDoc = d
+      if d.primary then ed.primary, ed.secondary = d.primary, d.secondary else resetColors() end
     end
   end
 

@@ -1,6 +1,6 @@
 -- displays: finding, numbering and drawing on monitors (and the terminal),
 -- for programs that show .adi images: picking text scales, drawing an image
--- centred with bars in its edge colour, centred text, "No image".
+-- centred with bars in its edge color, centred text, "No image".
 --
 --   local displays = require("lib.displays")
 --   local list, err = displays.find({ names = { { name = "top", number = 2 } },
@@ -266,8 +266,8 @@ end
 ---------------------------------------------------------------------------
 -- Drawing
 ---------------------------------------------------------------------------
--- The most common colour (hex digit) along an image's edge, used for bars.
-function M.edgeColour(img)
+-- The most common color (hex digit) along an image's edge, used for bars.
+function M.edgeColor(img)
   local count, best, bc = {}, "f", -1
   local function add(c) count[c] = (count[c] or 0) + 1; if count[c] > bc then best, bc = c, count[c] end end
   for cy = 1, img.h do
@@ -283,7 +283,7 @@ end
 
 -- Shows an image (loaded, or with .px only, e.g. from convert) centred on the
 -- display, choosing the text scale by `mode` on monitors; bars around it
--- use its edge colour, and it is cropped when bigger. The palette and the
+-- use its edge color, and it is cropped when bigger. The palette and the
 -- picture switch at once.
 function M.drawImage(d, img, mode)
   local out = d.out
@@ -295,7 +295,7 @@ function M.drawImage(d, img, mode)
   local mw, mh = out.getSize()
   local win = window.create(out, 1, 1, mw, mh, false)
   adimg.applyPalette(win, img.palette)
-  win.setBackgroundColour(2 ^ adimg.HEX_TO_IDX[M.edgeColour(img)])
+  win.setBackgroundColor(2 ^ adimg.HEX_TO_IDX[M.edgeColor(img)])
   win.clear()
   local x0 = M.offset(img.w, mw) + 1
   local y0 = M.offset(img.h, mh) + 1
@@ -315,7 +315,7 @@ function M.drawImage(d, img, mode)
 end
 
 -- Centred lines of text on black (default palette): the first line in
--- colour `fg`, the rest light grey. Monitors get the largest scale at which
+-- color `fg`, the rest light gray. Monitors get the largest scale at which
 -- the longest line takes at most 1/room of the width (room defaults to 2,
 -- i.e. about half). Lines wider than the screen are wrapped, never cut.
 function M.drawText(d, lines, fg, room)
@@ -327,10 +327,10 @@ function M.drawText(d, lines, fg, room)
     out.setTextScale(M.textScale(d, w, #lines, room or 2))
   end
   adimg.applyPalette(out)
-  out.setBackgroundColour(colors.black)
+  out.setBackgroundColor(colors.black)
   out.clear()
   local mw, mh = out.getSize()
-  local rows = {} -- { text, colour }
+  local rows = {} -- { text, color }
   for i, l in ipairs(lines) do
     local c = i == 1 and (fg or colors.white) or colors.lightGray
     repeat
@@ -340,7 +340,7 @@ function M.drawText(d, lines, fg, room)
   end
   local y0 = max(1, floor((mh - #rows) / 2) + 1)
   for i, r in ipairs(rows) do
-    out.setTextColour(r[2])
+    out.setTextColor(r[2])
     out.setCursorPos(floor((mw - #r[1]) / 2) + 1, y0 + i - 1)
     out.write(r[1])
   end
@@ -349,8 +349,8 @@ end
 -- Default palette, black, cursor home.
 function M.clear(d)
   adimg.applyPalette(d.out)
-  d.out.setBackgroundColour(colors.black)
-  d.out.setTextColour(colors.white)
+  d.out.setBackgroundColor(colors.black)
+  d.out.setTextColor(colors.white)
   d.out.clear()
   d.out.setCursorPos(1, 1)
 end

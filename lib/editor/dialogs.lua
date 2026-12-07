@@ -1,4 +1,4 @@
--- Editor dialogs: canvas size / image scale, colour editor, special
+-- Editor dialogs: canvas size / image scale, color editor, special
 -- character picker, palette files and reset, text scale, new canvas, help.
 local adimg = require("lib.formats.adimg")
 local palette = require("lib.formats.palette")
@@ -11,16 +11,16 @@ local floor, max, min = math.floor, math.max, math.min
 local HELP = {
   "adpaint - .adi advertisement image editor",
   "",
-  "Left click = primary colour, right = secondary.",
+  "Left click = primary color, right = secondary.",
   "Middle drag / arrows / scroll (shift: sideways) pans.",
   features.import and "Drag image files onto the window to import them."
     or "Drag .adi files onto the window to open them.",
   "",
   "B brush  F fill  T text  I pick  P pan",
-  "E (or Ctrl+E) edit colour L, with live preview",
+  "E (or Ctrl+E) edit color L, with live preview",
   "[ ] brush size  , . brush dither  Z zoom  H text layer",
   "Ctrl: N new  O open  S save  W close tab  Q quit",
-  "      Z undo  Y redo  E edit colour L  Tab next tab",
+  "      Z undo  Y redo  E edit color L  Tab next tab",
   "Arrows at the top right: undo / redo.",
   "",
   "Text tool: click to add/select a box, type to edit,",
@@ -35,8 +35,10 @@ local HELP = {
   "sometimes, red always. Keep text in green. 'Ruler",
   "sizes...' sets the monitor sizes (in blocks).",
   "",
-  "Palette files...: import or export palettes (.pal .gpl",
-  ".hex). Import: Match keeps the look, Replace recolours.",
+  "Color palette...: import or export palettes (.pal .gpl",
+  ".hex). Import: Match keeps the look, Replace recolors.",
+  "",
+  "Q closes popups (pickers, color editor, choices, help).",
   "Run 'adpaint help' in the shell for command usage.",
 }
 
@@ -50,7 +52,7 @@ end
 local CHANNELS = { "R", "G", "B" }
 
 -- Parses "RRGGBB", "#RRGGBB", "RGB" or "#RGB" into 0xRRGGBB (or nil).
-local function parseColour(t)
+local function parseColor(t)
   t = t:gsub("^%s*#?", ""):gsub("%s+$", "")
   if t:match("^%x%x%x%x%x%x$") then return tonumber(t, 16) end
   if t:match("^%x%x%x$") then
@@ -114,7 +116,7 @@ return function(ed)
   end
 
   -- Scales the image to exactly the entered size; if the aspect ratio
-  -- changes, the image is fitted (bars in the R colour), filled (cropped)
+  -- changes, the image is fitted (bars in the R color), filled (cropped)
   -- or stretched. Text boxes move along.
   function ed.scaleImage()
     local img = ed.doc().img
@@ -163,8 +165,8 @@ return function(ed)
       local pw = cols * 3 + 4
       local x0, y0, last = U.panel(pw, rows + 4)
       ed.win.setCursorPos(x0 + 2, y0 + 1)
-      ed.win.setTextColour(2 ^ col.text)
-      ed.win.write(("Insert character"):sub(1, pw - 4))
+      ed.win.setTextColor(2 ^ col.text)
+      ed.win.write(("Insert character (Q closes)"):sub(1, pw - 4))
       for i, c in ipairs(SPECIAL_CHARS) do
         local gx = x0 + 2 + ((i - 1) % cols) * 3
         local gy = y0 + 3 + floor((i - 1) / cols)
@@ -192,7 +194,7 @@ return function(ed)
       elseif ev[1] == "key" then
         local k = ev[2]
         if k == keys.enter or k == keys.numPadEnter then ed.textInsert(string.char(SPECIAL_CHARS[pick]))
-        elseif k == keys.tab then return true
+        elseif (k == keys.q and not ev[3]) or k == keys.tab then return true
         elseif k == keys.left then pick = max(1, pick - 1)
         elseif k == keys.right then pick = min(#SPECIAL_CHARS, pick + 1)
         elseif k == keys.up then pick = max(1, pick - cols)
@@ -202,18 +204,18 @@ return function(ed)
   end
 
   ---------------------------------------------------------------------------
-  -- Colours
+  -- Colors
   ---------------------------------------------------------------------------
   local function hexPrompt(idx, start, preview)
-    local r = U.prompt(("Colour %d hex RRGGBB: "):format(idx), ("%06x"):format(start), nil, function(t)
-      preview(parseColour(t) or start)
+    local r = U.prompt(("Color %d hex RRGGBB: "):format(idx), ("%06x"):format(start), nil, function(t)
+      preview(parseColor(t) or start)
     end)
-    return r and parseColour(r)
+    return r and parseColor(r)
   end
 
   -- Stores a new palette (a copy of the current one with slot idx = c) in
   -- one undo step.
-  local function setPaletteColour(idx, c)
+  local function setPaletteColor(idx, c)
     local pal = ed.palette()
     ed.beginOp("full")
     local np = {}
@@ -225,19 +227,19 @@ return function(ed)
   end
 
   -- Edits palette slot L with separate R, G and B values (or hex). Changes
-  -- are previewed live on the canvas; Cancel restores the original colour.
+  -- are previewed live on the canvas; Cancel restores the original color.
   -- Touch: << < > >> step by 16 / 1, tap a value to type it, "Hex..." for a
   -- hex code. Keyboard: Up/Down pick a channel, Left/Right step (Shift: 16),
   -- digits type a value, Enter = OK.
-  function ed.editColour()
+  function ed.editColor()
     local win = ed.win
     local idx = ed.primary
     local orig = ed.palette()[idx]
     local v = { adimg.rgb(orig) }
     local ch, typed = 1, nil
     local function value() return v[1] * 65536 + v[2] * 256 + v[3] end
-    local function preview(c) win.setPaletteColour(2 ^ idx, c) end
-    ed.computeUi(idx) -- keep the interface readable while this colour changes
+    local function preview(c) win.setPaletteColor(2 ^ idx, c) end
+    ed.computeUi(idx) -- keep the interface readable while this color changes
     local hits, btns
     local function step(i, n) v[i] = max(0, min(255, v[i] + n)); ch = i; typed = nil end
     local function typeChannel(i)
@@ -261,8 +263,8 @@ return function(ed)
         local pw = 29
         local x0, y0 = U.panel(pw, 9)
         win.setCursorPos(x0 + 2, y0 + 1)
-        win.setTextColour(2 ^ col.text)
-        win.write(("Colour %d  #%06x"):format(idx, value()))
+        win.setTextColor(2 ^ col.text)
+        win.write(("Color %d  #%06x"):format(idx, value()))
         blitAt(x0 + pw - 6, y0 + 1, "    ", col.text, idx)
         local function button(x, y, label, action, active)
           blitAt(x, y, label, active and col.dark or col.text, active and col.hi or col.dark)
@@ -281,7 +283,7 @@ return function(ed)
           blitAt(x0 + 20, y, string.rep("\127", n) .. string.rep(" ", 7 - n), col.text, col.dark)
         end
         button(x0 + 2, y0 + 7, " Hex... ", "hex")
-        hits = U.bottomBar("Edit colour L", { { "OK", "ok" }, { "Cancel", "cancel" } })
+        hits = U.bottomBar("Edit color L (Q cancels)", { { "OK", "ok" }, { "Cancel", "cancel" } })
       end, function(ev, button, x, y)
         -- every event ends a round so the preview is updated before redrawing
         if ev[1] == "terminate" then return true, false
@@ -308,6 +310,7 @@ return function(ed)
         elseif ev[1] == "key" then
           local k = ev[2]
           if k == keys.enter or k == keys.numPadEnter then return true, true
+          elseif k == keys.q and not ev[3] then return true, false
           elseif k == keys.up then ch = (ch - 2) % 3 + 1; typed = nil
           elseif k == keys.down or k == keys.tab then ch = ch % 3 + 1; typed = nil
           elseif k == keys.left then step(ch, U.mods.shift and -16 or -1)
@@ -322,7 +325,7 @@ return function(ed)
     until result ~= nil
     local c = value()
     if not result or c == orig then ed.applyPalette(); return end
-    setPaletteColour(idx, c)
+    setPaletteColor(idx, c)
   end
 
   function ed.resetPalette()
@@ -334,13 +337,13 @@ return function(ed)
   end
 
   -- Palette files (JASC .pal, GIMP .gpl or hex; see lib/formats/palette.lua).
-  -- Asks for one and reads it. Returns its colours, or nil.
+  -- Asks for one and reads it. Returns its colors, or nil.
   function ed.askPaletteFile(label)
     local r = U.prompt(label or "Palette file: ", "", ed.completePath)
     if not r or r == "" then return nil end
     local cols, err = palette.load(shell.resolve(r))
     if not cols then ed.setStatus(tostring(err), 6); return nil end
-    if err == true then ed.setStatus("Only the palette's first 16 colours are used", 6) end
+    if err == true then ed.setStatus("Only the palette's first 16 colors are used", 6) end
     return cols
   end
 
@@ -356,10 +359,10 @@ return function(ed)
     ed.setStatus(ok and ("Palette saved: " .. fs.getName(path)) or ("Save failed: " .. tostring(err)), 6)
   end
 
-  -- Puts a palette file's colours into slots 0.. of the image. "Match"
-  -- keeps the picture's look: every pixel (and text box colour) moves to the
-  -- nearest of the new colours. "Replace" keeps the pixels' slots, so the
-  -- picture is recoloured.
+  -- Puts a palette file's colors into slots 0.. of the image. "Match"
+  -- keeps the picture's look: every pixel (and text box color) moves to the
+  -- nearest of the new colors. "Replace" keeps the pixels' slots, so the
+  -- picture is recolored.
   function ed.importPalette()
     local cols = ed.askPaletteFile()
     if not cols then return end
@@ -391,11 +394,11 @@ return function(ed)
     img.palette = not palette.isDefault(new) and new or nil
     ed.endOp()
     ed.applyPalette()
-    ed.setStatus(("Palette: %d colours (%s)"):format(#cols, how == "match" and "matched" or "replaced"), 6)
+    ed.setStatus(("Palette: %d colors (%s)"):format(#cols, how == "match" and "matched" or "replaced"), 6)
   end
 
   function ed.paletteMenu()
-    local r = U.choose("Palette files:", { { "Import", "import" }, { "Export", "export" }, { "Reset", "reset" },
+    local r = U.choose("Color palette:", { { "Import", "import" }, { "Export", "export" }, { "Reset", "reset" },
                                      { "Cancel", "c" } })
     if r == "import" then ed.importPalette()
     elseif r == "export" then ed.exportPalette()

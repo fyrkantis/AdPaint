@@ -1,4 +1,4 @@
--- PNG decoder (all colour types, bit depths 1-16, Adam7 interlacing).
+-- PNG decoder (all color types, bit depths 1-16, Adam7 interlacing).
 -- png.info(data) -> width, height | nil, err
 -- png.decode(data, onRow, yield)  calls onRow(y, r, g, b, a) for each image
 --   row (0-based y; r/g/b/a are 1-based arrays of 0..255).
@@ -32,7 +32,7 @@ function M.info(data)
   if not list then return nil, err end
   local c = list[1]
   if not c or c[1] ~= "IHDR" then return nil, "PNG: missing IHDR" end
-  -- colour type 3 = palette image: most likely pixel art / a logo
+  -- color type 3 = palette image: most likely pixel art / a logo
   return u32(data, c[2]), u32(data, c[2] + 4), { indexed = data:byte(c[2] + 9) == 3 }
 end
 
@@ -48,7 +48,7 @@ function M.decode(data, onRow, yield)
   local depth, ctype = byte(data, ih + 8), byte(data, ih + 9)
   local interlace = byte(data, ih + 12)
   local chans = CHANNELS[ctype]
-  if not chans then error("PNG: bad colour type " .. tostring(ctype)) end
+  if not chans then error("PNG: bad color type " .. tostring(ctype)) end
 
   local pal, palA, trns = {}, {}, nil
   local idat = {}

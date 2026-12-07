@@ -69,18 +69,18 @@ return function(ed)
     if opt == nil or opt == "c" then return end
     local ncol, fileCols = 16, nil
     if opt == "file" then
-      -- the image gets exactly the file's colours
+      -- the image gets exactly the file's colors
       fileCols = ed.askPaletteFile("Palette file: ")
       if not fileCols then return end
       opt = false
     else
-      r = U.prompt("Colours to use (2-16): ", "16")
+      r = U.prompt("Colors to use (2-16): ", "16")
       if not r then return end
       ncol = max(2, min(16, floor(tonumber(r) or 16)))
     end
     busy("Importing...")
     local ok, img, ierr = pcall(convert.import, data, {
-      w = cw, h = ch, dither = dith, optimise = opt, colours = ncol, palette = fileCols,
+      w = cw, h = ch, dither = dith, optimise = opt, colors = ncol, palette = fileCols,
       mode = mode, ax = ax, ay = ay,
       background = ed.palette()[ed.secondary],
       yield = ed.yielder(),

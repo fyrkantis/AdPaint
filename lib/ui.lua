@@ -1,4 +1,4 @@
--- ui: small terminal UI toolkit used by adpaint: colours that stay readable
+-- ui: small terminal UI toolkit used by adpaint: colors that stay readable
 -- under any palette, button rows, and modal dialogs (text prompt, multiple
 -- choice, anchor picker, scrolling message) that work with a mouse as well as on
 -- touch-only monitors (every dialog has tappable buttons on the bottom row).
@@ -16,7 +16,7 @@ local M = {}
 local floor, max, min = math.floor, math.max, math.min
 local HEX = "0123456789abcdef"
 
--- Perceptually weighted squared distance between two 0xRRGGBB colours.
+-- Perceptually weighted squared distance between two 0xRRGGBB colors.
 local function dist(a, b)
   local ar, ag, ab = floor(a / 65536) % 256, floor(a / 256) % 256, a % 256
   local br, bg, bb = floor(b / 65536) % 256, floor(b / 256) % 256, b % 256
@@ -33,7 +33,7 @@ function M.new(ctx)
   -- U.monitor: name of the touch monitor in use (taps only), or nil.
   U.monitor = ctx.monitor
 
-  -- Interface colours (palette indices), chosen by U.pickColours.
+  -- Interface colors (palette indices), chosen by U.pickColors.
   -- dark/bar: backgrounds, text/dim: text, accent/hi: highlights,
   -- void: the area outside the image.
   local col = { dark = 15, bar = 7, text = 0, dim = 8, accent = 11, hi = 4, void = 7, good = 13, warn = 4, bad = 14 }
@@ -42,10 +42,10 @@ function M.new(ctx)
   -- Modifier keys (kept up to date by every dialog and by U.trackModifiers).
   U.mods = { ctrl = false, shift = false }
 
-  -- Picks the palette entries closest to the colours the interface wants,
+  -- Picks the palette entries closest to the colors the interface wants,
   -- so it stays readable with custom image palettes. `skip`: a slot not to
-  -- use (e.g. the one being edited). The colour table is updated in place.
-  function U.pickColours(pal, skip)
+  -- use (e.g. the one being edited). The color table is updated in place.
+  function U.pickColors(pal, skip)
     local function nearest(rgb, avoid)
       local best, bd = 0, math.huge
       for i = 0, 15 do
@@ -93,7 +93,7 @@ function M.new(ctx)
   function U.drawRow(y, items, hits)
     local W = win.getSize()
     win.setCursorPos(1, y)
-    win.setBackgroundColour(2 ^ col.bar); win.clearLine()
+    win.setBackgroundColor(2 ^ col.bar); win.clearLine()
     local x = 1
     for _, it in ipairs(items) do
       local text = it[1]
@@ -137,11 +137,11 @@ function M.new(ctx)
   function U.bottomBar(label, buttons)
     local _, H = win.getSize()
     win.setCursorPos(1, H)
-    win.setBackgroundColour(2 ^ col.accent); win.setTextColour(2 ^ col.text)
+    win.setBackgroundColor(2 ^ col.accent); win.setTextColor(2 ^ col.text)
     win.clearLine()
     local hits, free = U.bottomButtons(buttons)
     win.setCursorPos(1, H)
-    win.setBackgroundColour(2 ^ col.accent)
+    win.setBackgroundColor(2 ^ col.accent)
     if label then win.write(label:sub(1, max(0, free))) end
     return hits, free
   end
@@ -158,7 +158,7 @@ function M.new(ctx)
     local x0 = max(1, floor((W - pw) / 2) + 1)
     local y0 = max(ay, floor((ah - ph) / 2) + ay)
     local last = ay + ah - 1
-    win.setBackgroundColour(2 ^ col.bar)
+    win.setBackgroundColor(2 ^ col.bar)
     for y = y0, min(last, y0 + ph - 1) do win.setCursorPos(x0, y); win.write(string.rep(" ", pw)) end
     return x0, y0, last
   end
@@ -206,7 +206,7 @@ function M.new(ctx)
 
   -- Text input. Returns the entered string, or nil when cancelled.
   -- `complete(text)` may return a list of suffixes (like read()'s completion):
-  -- the current one is shown greyed out after the text. Tab (or tapping the
+  -- the current one is shown grayed out after the text. Tab (or tapping the
   -- suggestion) accepts it, Up/Down cycle through the alternatives.
   -- onChange(text) is called whenever the text changes (for live previews).
   function U.prompt(label, default, complete, onChange)
@@ -241,18 +241,18 @@ function M.new(ctx)
       local fx = #lab + 1
       local fw = max(1, free - fx + 1)
       local scroll = max(0, pos - fw + 1)
-      win.setBackgroundColour(2 ^ col.dark)
+      win.setBackgroundColor(2 ^ col.dark)
       win.write((text:sub(scroll + 1, scroll + fw) .. string.rep(" ", fw)):sub(1, fw))
       if comps then
         local gx = fx + #text - scroll
         local ghost = comps[ci]:sub(1, max(0, fx + fw - gx))
         win.setCursorPos(gx, H)
-        win.setTextColour(2 ^ col.dim)
+        win.setTextColor(2 ^ col.dim)
         win.write(ghost)
       end
       fieldX, fieldEnd = fx, fx + fw - 1
       win.setCursorPos(fx + pos - scroll, H)
-      win.setTextColour(2 ^ col.text)
+      win.setTextColor(2 ^ col.text)
       win.setCursorBlink(true)
     end
     while true do
@@ -299,7 +299,7 @@ function M.new(ctx)
 
   -- Multiple choice with touch buttons. options = { {label, value}, ... }.
   -- A key press of an option's first letter also picks it; Enter picks the
-  -- first option. Returns the value, or nil if cancelled/terminated.
+  -- first option, Q cancels. Returns the value, or nil if cancelled.
   function U.choose(question, options)
     local hits
     return U.modal(function()
@@ -316,6 +316,8 @@ function M.new(ctx)
         for _, o in ipairs(options) do
           if name and #name == 1 and o[1]:sub(1, 1):lower() == name then return true, o[2] end
         end
+        -- Q cancels (no option starts with Q); not when held down (e.g. from Ctrl+Q)
+        if ev[2] == keys.q and not ev[3] then return true, nil end
       end
     end)
   end
@@ -338,7 +340,7 @@ function M.new(ctx)
       local pw, ph = 3 * bw + 2 + 4, 3 * bh + 2 + 4
       local x0, y0, last = U.panel(pw, ph)
       win.setCursorPos(x0 + 2, y0 + 1)
-      win.setTextColour(2 ^ col.text)
+      win.setTextColor(2 ^ col.text)
       win.write(title:sub(1, pw - 4))
       for i = 1, 9 do
         local gx = x0 + 2 + ((i - 1) % 3) * (bw + 1)
@@ -370,6 +372,7 @@ function M.new(ctx)
       elseif ev[1] == "key" then
         local k = ev[2]
         if k == keys.enter or k == keys.numPadEnter then return true, true
+        elseif k == keys.q and not ev[3] then return true, false
         elseif k == keys.left and (pick - 1) % 3 > 0 then pick = pick - 1
         elseif k == keys.right and (pick - 1) % 3 < 2 then pick = pick + 1
         elseif k == keys.up and pick > 3 then pick = pick - 3
@@ -424,7 +427,7 @@ function M.new(ctx)
     local function step() return max(1, floor(rows / 3)) end
     return U.modal(function()
       local W, H = layout()
-      win.setBackgroundColour(2 ^ col.dark); win.setTextColour(2 ^ col.text)
+      win.setBackgroundColor(2 ^ col.dark); win.setTextColor(2 ^ col.text)
       for y = 1, rows do
         win.setCursorPos(1, y); win.clearLine()
         local l = wrapped[top + y - 1]

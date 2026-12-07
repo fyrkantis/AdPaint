@@ -20,8 +20,8 @@ return function(ed)
     { "Save as...", "", function() ed.saveDoc(nil, true) end },
     { "Import image...", "", ed.importDialog, "\6" },
     { "Resize...", "", ed.sizeMenu, "\172" },
-    { "Edit colour L...", "^E", ed.editColour, "\127" },
-    { "Palette files...", "", ed.paletteMenu },
+    { "Edit color L...", "^E", ed.editColor, "\127" },
+    { "Color palette...", "", ed.paletteMenu },
     { "Rulers", "R", ed.toggleRulers, "\124" },
     { "Ruler sizes...", "", ed.rulerSizesDialog },
     { "Undo", "^Z", function() ed.undo() end, "\27" },
@@ -36,7 +36,7 @@ return function(ed)
     end
   end
   if ed.U.monitor then
-    -- right under "Palette files..."
+    -- right under "Color palette..."
     local at = 1
     for i, it in ipairs(ed.menuItems) do if it[3] == ed.paletteMenu then at = i + 1 end end
     table.insert(ed.menuItems, at, { "Text scale...", "", ed.textScaleDialog })
@@ -63,7 +63,7 @@ return function(ed)
     [keys.z] = ed.toggleZoom,
     [keys.h] = ed.toggleText,
     [keys.r] = ed.toggleRulers,
-    [keys.e] = ed.editColour,
+    [keys.e] = ed.editColor,
     [keys.tab] = ed.nextTab,
     [keys.left] = shiftPan(-2, 0, -8, 0),
     [keys.right] = shiftPan(2, 0, 8, 0),
@@ -80,6 +80,6 @@ return function(ed)
     [keys.q] = ed.quit,
     [keys.z] = function() ed.undo() end,
     [keys.y] = function() ed.undo(true) end,
-    [keys.e] = ed.editColour,
+    [keys.e] = ed.editColor,
   }
 end

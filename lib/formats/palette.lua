@@ -1,4 +1,4 @@
--- palette: reading and writing colour palette files, so palettes can be
+-- palette: reading and writing color palette files, so palettes can be
 -- shared between images and with other programs (Aseprite, GIMP, lospec).
 --
 -- Reads (detected from the contents):
@@ -6,7 +6,7 @@
 --   GIMP (.gpl)      "GIMP Palette", then "R G B [name]" lines
 --   hex (.hex/.txt)  one RRGGBB (or #RRGGBB) per line
 -- Writes the format matching the file's extension (.gpl, .hex, else JASC).
--- Colours are 0xRRGGBB numbers; a palette is a list of 1..16 of them (more
+-- Colors are 0xRRGGBB numbers; a palette is a list of 1..16 of them (more
 -- are cut off). An image palette has slots 0..15 (see adimg.DEFAULT_PALETTE).
 local adimg = require("lib.formats.adimg")
 
@@ -19,8 +19,8 @@ local function rgb3(r, g, b)
   return floor(r) * 65536 + floor(g) * 256 + floor(b)
 end
 
--- Parses a palette file's contents. Returns colours (list), or nil, error.
--- A second result `cut` is true when the file had more than 16 colours.
+-- Parses a palette file's contents. Returns colors (list), or nil, error.
+-- A second result `cut` is true when the file had more than 16 colors.
 function M.parse(text)
   text = text:gsub("\r", "")
   local cols = {}
@@ -34,7 +34,7 @@ function M.parse(text)
       local r, g, b = line:match("^%s*(%d+)%s+(%d+)%s+(%d+)")
       if r and not (jasc and n <= 3) then
         local c = rgb3(r, g, b)
-        if not c then return nil, "bad colour: " .. line end
+        if not c then return nil, "bad color: " .. line end
         cols[#cols + 1] = c
       end
     end
@@ -47,13 +47,13 @@ function M.parse(text)
       end
     end
   end
-  if #cols == 0 then return nil, "no colours in palette file" end
+  if #cols == 0 then return nil, "no colors in palette file" end
   local cut = #cols > 16
   while #cols > 16 do table.remove(cols) end
   return cols, cut
 end
 
--- File contents for colours `cols` in `format` ("pal", "gpl" or "hex").
+-- File contents for colors `cols` in `format` ("pal", "gpl" or "hex").
 function M.serialize(cols, format)
   local out = {}
   if format == "hex" then
@@ -99,7 +99,7 @@ function M.save(path, cols)
   return true
 end
 
--- The 16 colours of an image palette (slots 0..15; nil = default) as a list.
+-- The 16 colors of an image palette (slots 0..15; nil = default) as a list.
 function M.fromSlots(pal)
   pal = pal or adimg.DEFAULT_PALETTE
   local cols = {}

@@ -27,7 +27,7 @@ return function(ed)
   local function drawTabs()
     local win, W = ed.win, ed.W
     win.setCursorPos(1, 1)
-    win.setBackgroundColour(2 ^ col.dark); win.clearLine()
+    win.setBackgroundColor(2 ^ col.dark); win.clearLine()
     local hits = {}
     blitAt(1, 1, " = ", col.text, ed.menuOpen and col.accent or col.bar)
     local x = 5
@@ -55,7 +55,7 @@ return function(ed)
     local win, W, sel = ed.win, ed.W, ed.sel
     local y = ed.H - 1
     win.setCursorPos(1, y)
-    win.setBackgroundColour(2 ^ col.bar); win.clearLine()
+    win.setBackgroundColor(2 ^ col.bar); win.clearLine()
     local sw = ed.swatchWidth()
     local pal = ed.palette()
     -- legend letters use the palette's darkest or brightest slot, whichever
@@ -173,7 +173,7 @@ return function(ed)
         arrowItems(ed.panStep, false))
     else
       local verb = U.monitor and "Tap" or "Click"
-      local hint = ({ fill = verb .. " an area to fill it", pick = verb .. " to pick a colour",
+      local hint = ({ fill = verb .. " an area to fill it", pick = verb .. " to pick a color",
                       text = verb .. " to add or select a text box" })[ed.tool] or ""
       layout = { { hint } }
     end
@@ -203,7 +203,7 @@ return function(ed)
     local sx, sy = ed.cellToScreen(cx, cy)
     if sx >= 1 and sx <= ed.W and sy >= 2 and sy <= ed.viewH() + 1 then
       ed.win.setCursorPos(sx, sy)
-      ed.win.setTextColour(2 ^ sel.box.fg)
+      ed.win.setTextColor(2 ^ sel.box.fg)
       ed.win.setCursorBlink(true)
     end
   end
@@ -214,7 +214,7 @@ return function(ed)
     win.setVisible(false)
     if not ed.doc() then
       -- no tab yet (e.g. "adpaint image.png" asks its import questions first)
-      win.setBackgroundColour(2 ^ col.dark)
+      win.setBackgroundColor(2 ^ col.dark)
       win.clear()
       win.setCursorBlink(false)
       drawStatus()

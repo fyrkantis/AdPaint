@@ -114,12 +114,12 @@ local function nativeRows(img, v, tmap, voidF, voidB)
   return rows
 end
 
--- Thin frame around each text box for which frameColour(box) gives a
--- colour, drawn with drawing characters on the box's outermost characters.
-local function drawFrames(img, v, rows, frameColour, contrast)
+-- Thin frame around each text box for which frameColor(box) gives a
+-- color, drawn with drawing characters on the box's outermost characters.
+local function drawFrames(img, v, rows, frameColor, contrast)
   local zw, zh = v.zw, v.zh
   for _, bx in ipairs(img.text) do
-    local fcIdx = frameColour(bx)
+    local fcIdx = frameColor(bx)
     if fcIdx then
       local fc = HEX[fcIdx]
       local c0 = ((bx.x - 1) * 2 - v.vx) * zw
@@ -167,7 +167,7 @@ local function zoomedRows(img, v, tmap, voidF, voidB, opts)
     end
     rows[row] = { t, f, b }
   end
-  if opts.frameColour then drawFrames(img, v, rows, opts.frameColour, opts.contrast or 0) end
+  if opts.frameColor then drawFrames(img, v, rows, opts.frameColor, opts.contrast or 0) end
   -- letters: one character in the middle of each text cell
   for k, tm in pairs(tmap) do
     local cx, cy = k % img.w, floor(k / img.w)
@@ -184,10 +184,10 @@ end
 -- Renders the view. Returns rows[1..v.h] = { text, fg, bg } blit strings.
 -- opts (all optional):
 --   text         draw the text layer (default true)
---   void         { fg, bg } colour indices for the area outside the image
+--   void         { fg, bg } color indices for the area outside the image
 --                (drawn with character 127), default gray on black
---   frameColour  function(box) -> colour index or nil: frames around text
---                boxes in zoomed views; contrast = colour used instead
+--   frameColor  function(box) -> color index or nil: frames around text
+--                boxes in zoomed views; contrast = color used instead
 --                where the frame would vanish into the pixel under it
 function M.rows(img, v, opts)
   opts = opts or {}

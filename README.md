@@ -9,16 +9,16 @@ lib/formats/       image file formats
   adimg.lua        .adi file format: load/save/compose/draw (all a player needs)
   decode.lua       one entry point for the decoders: detect, info, decode rows
   png.lua  inflate.lua  jpeg.lua  bmp.lua   PNG/JPEG/BMP decoders, pure Lua
-lib/convert.lua    PNG/JPEG/BMP -> .adi (resample, palette, 2-colour quantise, dither),
+lib/convert.lua    PNG/JPEG/BMP -> .adi (resample, palette, 2-color quantise, dither),
                    convertFile() = what "adpaint convert" does
 lib/displays.lua   monitors: find (by name, adjacent, network), number, text scales,
                    draw an image centred with bars, centred text, "No image"
 lib/render.lua     pan/zoom view of an image (native teletext or zoomed pixels) into
                    blit rows, plus screen <-> image coordinates
-lib/paint.lua      drawing on images without any UI: brush, fill, line, 2-colour cell
+lib/paint.lua      drawing on images without any UI: brush, fill, line, 2-color cell
                    rule, canvas resize, scaling, text box geometry
 lib/history.lua    undo/redo for any document holding an adimg image
-lib/ui.lua         terminal UI toolkit: palette-proof colours, button rows, prompt,
+lib/ui.lua         terminal UI toolkit: palette-proof colors, button rows, prompt,
                    multiple choice, anchor picker, scrolling message (mouse and touch)
 lib/cli.lua        shell helpers: completion, "setup", yielding during long work
 lib/features.lua   flags for optional parts, replaced by builds that leave them out
@@ -26,11 +26,11 @@ lib/features.lua   flags for optional parts, replaced by builds that leave them 
 lib/editor/        the editor, split by concern; each module adds its functions to
                    one shared state table (see app.lua for the order):
   app.lua          display set-up and main loop
-  state.lua        tabs/documents, tool settings, colours, undo glue
+  state.lua        tabs/documents, tool settings, colors, undo glue
   view.lua         zoom, panning, coordinates, drawing the canvas
   text.lua         editing text boxes
   chrome.lua       tab bar, tool settings, palette row, tool bar, menu, draw()
-  dialogs.lua      size/scale, colour editor, special characters, help
+  dialogs.lua      size/scale, color editor, special characters, help
   files.lua        open, import, save, close, quit, dropped files
   commands.lua     menu entries and keyboard shortcuts
   input.lua        mouse/touch/keys and event dispatch
@@ -91,7 +91,7 @@ adpaint setup                      enable filename completion at every boot
 adpaint help
 ```
 `convert` turns an image into an .adi without opening the editor (by default it fits the
-terminal, uses 16 colours, an optimised palette and dithering (`--no-dither` keeps logos and
+terminal, uses 16 colors, an optimised palette and dithering (`--no-dither` keeps logos and
 pixel art crisp), uses white bars (`--mode bars`) when both
 sizes are given, and writes next to the input).
 Tab completion for subcommands, options, files and monitor names is active after adpaint has
@@ -125,7 +125,7 @@ adview setup | help
   changed or removed by other programs while adview runs; unreadable files are skipped. With
   nothing to show, every display says "No image". Ctrl+T stops (Q too, on the terminal).
 * Text scale per monitor: **bars** uses the biggest scale at which the whole image fits (bars in
-  the image's edge colour around it), **fill** the smallest scale at which the image covers the
+  the image's edge color around it), **fill** the smallest scale at which the image covers the
   monitor (cropped, centred), and **compromise** (default) whichever scale gives the least bars +
   cropping, with cropping counting double.
 * A single image file just stays on the monitors after adview exits (on the terminal, a key
@@ -144,24 +144,24 @@ adview setup | help
   by monitors. adview shows an image at the text scale that suits each monitor best and centres
   it there; on a monitor whose shape differs from the image's, the edges that don't fit are cut
   off (or bars are added). The strips above and left of the canvas work this out for a list of
-  monitor sizes and colour every column and row: **green** = shown on all of those monitors,
+  monitor sizes and color every column and row: **green** = shown on all of those monitors,
   **yellow** = cropped away on some of them, **red** = cropped away on all of them. Keep text and
   anything important in the green area. The calculation is the same one adview uses (default
   compromise mode). "Ruler sizes..." sets the monitor sizes in blocks (default
   `2x1,3x2,4x2,5x3,6x3,7x4,8x4,9x5,10x5`; saved in the setting `adpaint.ruler_displays`).
-* **Palette files...** in the menu: **Import** a palette file into the image (**Match** moves every pixel
-  and text colour to the nearest new colour, so the picture looks the same; **Replace** puts the
-  new colours into the slots, recolouring the picture), **Export** the image's 16 colours, or
-  **Reset** to the default CC colours. Files are JASC `.pal` (written by default), GIMP `.gpl` or
+* **Color palette...** in the menu: **Import** a palette file into the image (**Match** moves every pixel
+  and text color to the nearest new color, so the picture looks the same; **Replace** puts the
+  new colors into the slots, recoloring the picture), **Export** the image's 16 colors, or
+  **Reset** to the default CC colors. Files are JASC `.pal` (written by default), GIMP `.gpl` or
   plain `.hex` (one RRGGBB per line), as used by Aseprite, GIMP and lospec.com; reading detects
-  the format, writing follows the file name's extension. Up to 16 colours are used.
+  the format, writing follows the file name's extension. Up to 16 colors are used.
 * Layout, top to bottom: tabs, canvas, a **settings bar** for the current tool, the palette, and
   the tool bar. Tools show as icon + name, or just icons on narrow screens (pocket computers).
 * Tabs: the top row. `=` opens the menu, `×` closes a tab, `+` adds a blank canvas.
   The two arrows at the top right are undo and redo (also Ctrl+Z / Ctrl+Y).
   Opening a PNG/JPEG/BMP imports it. Dragging image files onto the window imports them too.
-* Left click paints with the **L** colour and right click with **R**; pick both in the palette row.
-  Each tab remembers its own L/R; a new tab starts with the darkest and brightest colour
+* Left click paints with the **L** color and right click with **R**; pick both in the palette row.
+  Each tab remembers its own L/R; a new tab starts with the darkest and brightest color
   (black / white with the default palette).
 * Tools: **Brush** (Size and Dither 1..8, 8 = solid, in the settings bar. With dithering,
   brushes bigger than 2 are soft: dense in the middle, fading towards the rim),
@@ -173,25 +173,28 @@ adview setup | help
   **scale the image** (text boxes move along). Resizing the canvas asks which corner, side or
   the centre to keep the image at (tap a square twice, or use the arrows and Enter). Scaling
   always gives exactly the size you enter; if that changes the aspect ratio you choose **Bars**
-  (keep the ratio, bars in the R colour), **Fill** (keep the ratio, crop the overflow) or
+  (keep the ratio, bars in the R color), **Fill** (keep the ratio, crop the overflow) or
   **Stretch**, and for Bars/Fill an anchor (centre by default).
 * Every prompt and question on the bottom row has touch buttons (OK/Cancel, Save/Discard/Cancel...),
-  so nothing gets stuck on a touch-only monitor. File prompts suggest completions (greyed out):
+  so nothing gets stuck on a touch-only monitor. File prompts suggest completions (grayed out):
   Tab, Right or tapping the field accepts, Up/Down cycles.
 * Panning: middle-drag, the arrow keys (hold Shift for bigger steps), the scroll wheel
   (hold Shift to scroll sideways), or the Pan tool.
 * Text tool: click to add a box or select one, type to edit it (Enter adds a line), drag or use
   the settings bar's arrows to move it. While a box is selected, L/R in the palette set the text
-  and background colour, "No bg" makes the background transparent, and **Chars** opens a grid of
+  and background color, "No bg" makes the background transparent, and **Chars** opens a grid of
   special characters the keyboard can't type (the CC font's symbols); tap one to insert it. When zoomed in, text boxes get a thin frame (yellow when selected)
   so you can see how the letters line up with the image. `H` / `Txt` hides the text layer; the pixels under it are still there.
 * Shortcuts: Ctrl+N/O/S/W/Q/Z/Y/E, Tab next tab, B F T I P tools, `[ ]` size, `, .` dither.
-  Ctrl+E (or just E) edits the L colour (also in the menu): separate R, G and B values with `<<` `<` `>` `>>`
+* **Q** closes or cancels popups: the character picker, the color editor (restoring the color),
+  the anchor picker, the choice bars at the bottom (Resize, Color palette, ...) and Help.
+  Text fields have no key for it (Q types a Q); use their Cancel button.
+  Ctrl+E (or just E) edits the L color (also in the menu): separate R, G and B values with `<<` `<` `>` `>>`
   buttons (steps of 16 / 1), tap a value to type it, or `Hex...` for a hex code. Keyboard:
   Up/Down pick a channel, Left/Right step (Shift: 16), digits type a value. Every change is
-  previewed live; Cancel restores the colour.
+  previewed live; Cancel restores the color.
 * **Touch monitors** (`-m`, taps only): the palette row gets a "Sets L / Sets R" toggle that
-  decides which colour a tap picks (also for Pick), the Pan tool scrolls the tapped spot to the
+  decides which color a tap picks (also for Pick), the Pan tool scrolls the tapped spot to the
   middle, and text boxes move with the arrows. The text scale comes from `-s <scale>`, else the
   setting `adpaint.text_scale` (default 0.5); "Text scale..." in the menu changes it and saves it
   as that setting (or run `set adpaint.text_scale 1` in the shell). A scale so big that the
@@ -199,8 +202,8 @@ adview setup | help
   the monitor is made smaller.
 * **Help** (in the menu) scrolls: More / Space move a third of a screen, Up/Down a line, the
   scroll wheel and Page Up/Down work too. It closes with Close, Enter, Q or Backspace.
-* When a paint would give a cell a third colour, the cell keeps the new colour plus its most
-  common other colour, and any remaining pixels snap to whichever of those two is nearer.
+* When a paint would give a cell a third color, the cell keeps the new color plus its most
+  common other color, and any remaining pixels snap to whichever of those two is nearer.
 
 ## Import
 Drag image files from your computer straight onto the adpaint window (no need for `import`),
@@ -209,26 +212,26 @@ Files dropped while a prompt is open are imported once it closes. CC: Tweaked li
 dropped file can be (server config `upload_max_size`), so very large photos may need shrinking first.
 
 You choose the size in cells (a cell is 2x3 pixels; if it changes the aspect ratio you get the
-same Bars / Fill / Stretch choice as when scaling, with bars in the R colour), **dithering**
+same Bars / Fill / Stretch choice as when scaling, with bars in the R color), **dithering**
 (palette PNGs offer "None" first), an **optimised** palette (stored in the file and applied to the
 monitor), the **default** CC palette or a palette **file** (`.pal`, `.gpl` or `.hex`: the image uses
-exactly its colours, e.g. to give several ads the same colours), and, unless you picked a file,
-how many **colours** (2-16) the image may use.
+exactly its colors, e.g. to give several ads the same colors), and, unless you picked a file,
+how many **colors** (2-16) the image may use.
 
-* Images with up to 4096 colours (logos, maps, pixel art) keep their **exact colours**. With more
-  colours than allowed, they are picked by "pixel count x distance to the colours already
-  chosen", so small but distinct colours (text, lines) survive. Without dithering, every shrunk
-  pixel takes one real colour of its area (favouring thin details over the background), so the
-  result stays crisp; with dithering, pixels are averaged and the exact colours dithered.
-* Photos (more colours) get a fitted palette: a median cut that always splits the colour group
+* Images with up to 4096 colors (logos, maps, pixel art) keep their **exact colors**. With more
+  colors than allowed, they are picked by "pixel count x distance to the colors already
+  chosen", so small but distinct colors (text, lines) survive. Without dithering, every shrunk
+  pixel takes one real color of its area (favouring thin details over the background), so the
+  result stays crisp; with dithering, pixels are averaged and the exact colors dithered.
+* Photos (more colors) get a fitted palette: a median cut that always splits the color group
   with the largest error (so a big flat background can't use up the palette), plus k-means.
 
-With fewer colours, the spare palette slots stay free for drawing on top later (with an optimised
-palette they are filled with default colours that differ most from the image's). Transparent
-areas are composited over the R colour.
+With fewer colors, the spare palette slots stay free for drawing on top later (with an optimised
+palette they are filled with default colors that differ most from the image's). Transparent
+areas are composited over the R color.
 
-* PNG: every colour type, bit depths 1-16, Adam7 interlacing, tRNS transparency.
-* JPEG: baseline and progressive, any chroma subsampling, greyscale/YCbCr/RGB/CMYK,
+* PNG: every color type, bit depths 1-16, Adam7 interlacing, tRNS transparency.
+* JPEG: baseline and progressive, any chroma subsampling, grayscale/YCbCr/RGB/CMYK,
   restart markers, EXIF rotation. When the image is at least 8x bigger than the target, only
   the DC coefficients are decoded, which is much faster and uses far less memory.
 * BMP: 1/4/8/16/24/32 bpp, uncompressed or bitfields. RLE is not supported.
@@ -239,8 +242,8 @@ Plain ASCII lines, so files survive pastebin/wget:
 ```
 ADIMG 1
 size <w> <h>                      cells
-palette <16 x RRGGBB>             optional, colour index 0..15
-text <x> <y> <fg> <bg> <n>        1-based cell position, hex colours, bg "-" = transparent
+palette <16 x RRGGBB>             optional, color index 0..15
+text <x> <y> <fg> <bg> <n>        1-based cell position, hex colors, bg "-" = transparent
 <n lines of text>
 data
 <pattern row>  w chars, base32 0-v: bits 1,2,4,8,16 = TL,TR,ML,MR,BL pixel uses fg

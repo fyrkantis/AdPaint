@@ -35,7 +35,7 @@ function M.decoder(fmt)
 end
 
 -- Returns { format, w, h, orientation (EXIF 1..8), indexed (few exact
--- colours, e.g. palette PNGs), dw, dh (size once rotated upright) }, or
+-- colors, e.g. palette PNGs), dw, dh (size once rotated upright) }, or
 -- nil, err.
 function M.info(data)
   local fmt = M.detect(data)

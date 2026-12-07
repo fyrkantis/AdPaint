@@ -19,13 +19,13 @@ function M.run(files, monSide, monScale)
   local display = term.current()
   if monSide then
     local mon = peripheral.wrap(monSide)
-    if not (mon and mon.isColour and mon.isColour()) then
+    if not (mon and mon.isColor and mon.isColor()) then
       printError("No advanced monitor on side '" .. tostring(monSide) .. "'"); return
     end
     mon.setTextScale(math.max(0.5, math.min(5, math.floor(monScale * 2 + 0.5) / 2)))
     display = mon
-  elseif not term.isColour() then
-    printError("adpaint needs an advanced computer (colour + mouse)"); return
+  elseif not term.isColor() then
+    printError("adpaint needs an advanced computer (color + mouse)"); return
   end
 
   local ed = { display = display }
@@ -85,8 +85,8 @@ function M.run(files, monSide, monScale)
   local ok, err = pcall(main)
   term.redirect(oldTerm)
   adimg.applyPalette(display, adimg.DEFAULT_PALETTE)
-  display.setBackgroundColour(colours.black)
-  display.setTextColour(colours.white)
+  display.setBackgroundColor(colors.black)
+  display.setTextColor(colors.white)
   display.clear()
   display.setCursorPos(1, 1)
   if not ok then printError(err) end

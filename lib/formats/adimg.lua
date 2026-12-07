@@ -2,7 +2,7 @@
 --
 -- An image is W x H "cells". Every cell is one terminal character showing a
 -- 2x3 grid of pixels using the teletext/drawing characters (128-159), so it
--- can only hold two colours: the character's foreground and background.
+-- can only hold two colors: the character's foreground and background.
 --
 -- File layout (plain ASCII, one record per line, safe for pastebin/wget):
 --
@@ -20,7 +20,7 @@
 -- directly onto term.blit(): the pixel pattern (base32 digit 0-v = bits of the
 -- top-left, top-right, mid-left, mid-right, bottom-left pixel being
 -- foreground; the bottom-right pixel is always background), the foreground
--- hex colours and the background hex colours. Turning the pattern row into a
+-- hex colors and the background hex colors. Turning the pattern row into a
 -- real blit string is a single string.gsub, so a player can display an image
 -- with three string operations per row and no per-pixel Lua work.
 
@@ -30,7 +30,7 @@ M.VERSION = 1
 M.HEX = "0123456789abcdef"
 M.B32 = "0123456789abcdefghijklmnopqrstuv"
 
--- Default CC: Tweaked palette, indexed 0..15 (colour = 2^index).
+-- Default CC: Tweaked palette, indexed 0..15 (color = 2^index).
 M.DEFAULT_PALETTE = {
   [0] = 0xF0F0F0, 0xF2B233, 0xE57FD8, 0x99B2F2,
   0xDEDE6C, 0x7FCC19, 0xF2B2CC, 0x4C4C4C,
@@ -68,7 +68,7 @@ M.HEX_TO_IDX, M.IDX_TO_HEX = HEX_TO_IDX, IDX_TO_HEX
 ---------------------------------------------------------------------------
 
 -- Pixels are stored in a flat 1-based array, pixel (x, y) (0-based, in
--- pixel coordinates) at px[y * pw + x + 1], values are colour indices 0..15.
+-- pixel coordinates) at px[y * pw + x + 1], values are color indices 0..15.
 function M.new(w, h, color)
   color = color or 0
   local img = { w = w, h = h, pw = w * 2, ph = h * 3, px = {}, text = {} }
@@ -233,7 +233,7 @@ end
 
 local function textBg(box, bits, fgHex, bgHex)
   if box.bg then return IDX_TO_HEX[box.bg] end
-  -- transparent: use whichever colour covers most of the cell
+  -- transparent: use whichever color covers most of the cell
   return POPCOUNT[bits] > 3 and fgHex or bgHex
 end
 
@@ -298,14 +298,14 @@ end
 
 function M.applyPalette(target, palette)
   palette = palette or M.DEFAULT_PALETTE
-  for i = 0, 15 do target.setPaletteColour(2 ^ i, palette[i]) end
+  for i = 0, 15 do target.setPaletteColor(2 ^ i, palette[i]) end
 end
 
--- Colour helpers -----------------------------------------------------------
+-- Color helpers -----------------------------------------------------------
 
 function M.rgb(c) return floor(c / 65536) % 256, floor(c / 256) % 256, c % 256 end
 
--- Perceptually weighted squared distance between two 0xRRGGBB colours.
+-- Perceptually weighted squared distance between two 0xRRGGBB colors.
 function M.dist(a, b)
   local ar, ag, ab = M.rgb(a)
   local br, bg, bb = M.rgb(b)

@@ -1,5 +1,5 @@
 -- JPEG decoder: baseline + progressive Huffman JPEGs, any chroma
--- subsampling, greyscale/YCbCr/RGB/CMYK, restart markers, EXIF orientation.
+-- subsampling, grayscale/YCbCr/RGB/CMYK, restart markers, EXIF orientation.
 --
 -- jpeg.info(data) -> width, height, {orientation=1..8, progressive=bool}
 -- jpeg.decode(data, onRow, yield, dcOnly)
@@ -188,7 +188,7 @@ function M.decode(data, onRow, yield, dcOnly)
         maybeYield()
       end
     end
-    -- colour convert and emit
+    -- color convert and emit
     local R, G, B, A = {}, {}, {}, {}
     local y0 = my * frame.vmax * S
     local nc = #comps

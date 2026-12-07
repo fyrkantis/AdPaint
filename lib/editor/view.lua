@@ -73,7 +73,7 @@ return function(ed)
   end
 
   ---------------------------------------------------------------------------
-  -- Rulers: a strip above and left of the canvas, coloured per image column
+  -- Rulers: a strip above and left of the canvas, colored per image column
   -- / row: green = shown on every listed monitor size, yellow = on some,
   -- red = on none (as adview shows it, in its default compromise mode).
   ---------------------------------------------------------------------------
@@ -107,13 +107,13 @@ return function(ed)
   -- The strips fill the bottom / right third of their cell, so they sit
   -- against the image. The bottom-right sub-pixel is always background, so
   -- these are the inverted characters (top two thirds / left two columns
-  -- as foreground) with the strip colour as background.
+  -- as foreground) with the strip color as background.
   local TOP, LEFT = "\143", "\149"
 
   local function drawRulers(d, v)
     local img = d.img
     local cov = coverage(img)
-    local function colour(count)
+    local function color(count)
       return HEX[count == cov.n and col.good or count == 0 and col.bad or col.warn]
     end
     local back = HEX[col.void]
@@ -122,7 +122,7 @@ return function(ed)
       local _, _, cx = render.toImage(v, c, 0)
       local inside = cx >= 0 and cx < img.w
       t[c + 1] = inside and TOP or " "
-      b[c + 1] = inside and colour(cov.cols[cx + 1]) or back
+      b[c + 1] = inside and color(cov.cols[cx + 1]) or back
     end
     ed.win.setCursorPos(1, 2)
     ed.win.blit(" " .. table.concat(t), back:rep(v.w + 1), back .. table.concat(b))
@@ -130,7 +130,7 @@ return function(ed)
       local _, _, _, cy = render.toImage(v, 0, r)
       local inside = cy >= 0 and cy < img.h
       ed.win.setCursorPos(1, r + 3)
-      ed.win.blit(inside and LEFT or " ", back, inside and colour(cov.rows[cy + 1]) or back)
+      ed.win.blit(inside and LEFT or " ", back, inside and color(cov.rows[cy + 1]) or back)
     end
   end
 
@@ -142,7 +142,7 @@ return function(ed)
       text = ed.showText,
       void = { col.bar, col.void },
       contrast = col.text,
-      frameColour = ed.showText and function(box)
+      frameColor = ed.showText and function(box)
         return (ed.sel and ed.sel.box == box) and col.hi or col.dim
       end or nil,
     })

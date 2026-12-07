@@ -29,7 +29,7 @@ local USAGE_CONVERT = [[
    -w, --width <n>    width in cells (default: fit
                       this terminal)
        --height <n>   height (default: keep aspect)
-   -c, --colours <n>  colours to use, 2-16 (16)
+   -c, --colors <n>  colors to use, 2-16 (16)
    -p, --palette <p>  optimised (default), default,
                       or a palette file (.pal .gpl
                       .hex) to use exactly
@@ -51,8 +51,8 @@ local USAGE = USAGE_OPEN .. USAGE_MONITOR .. (features.import and USAGE_CONVERT 
 -- Shell integration: argument completion, "setup", "convert"
 ---------------------------------------------------------------------------
 local NUMBER_OPTS = { ["-w"] = true, ["--width"] = true, ["--height"] = true, ["-c"] = true,
-                      ["--colours"] = true, ["--colors"] = true, ["-s"] = true }
-local CONVERT_OPTS = { "--width", "--height", "--colours", "--palette", "--no-dither", "--mode", "--force" }
+                      ["--colors"] = true, ["--colours"] = true, ["-s"] = true }
+local CONVERT_OPTS = { "--width", "--height", "--colors", "--palette", "--no-dither", "--mode", "--force" }
 
 local function completeArgs(sh, index, text, previous)
   local c = cli.completion()
@@ -91,7 +91,7 @@ local function cliConvert(argv)
     local v = argv[i + 1]
     if a == "-w" or a == "--width" then opt.w = tonumber(v); i = i + 2
     elseif a == "--height" then opt.h = tonumber(v); i = i + 2
-    elseif a == "-c" or a == "--colours" or a == "--colors" then opt.colours = tonumber(v); i = i + 2
+    elseif a == "-c" or a == "--colors" or a == "--colours" then opt.colors = tonumber(v); i = i + 2
     elseif a == "-p" or a == "--palette" then
       local p = (v or ""):lower()
       if p == "optimised" or p == "optimized" or p == "o" then opt.optimise = true
@@ -99,7 +99,7 @@ local function cliConvert(argv)
       elseif v and fs.exists(shell.resolve(v)) and not fs.isDir(shell.resolve(v)) then
         local cols, err = require("lib.formats.palette").load(shell.resolve(v))
         if not cols then printError(v .. ": " .. tostring(err)); return end
-        if err == true then print("Only the palette's first 16 colours are used.") end
+        if err == true then print("Only the palette's first 16 colors are used.") end
         opt.palette = cols
       elseif p:sub(1, 1) == "o" then opt.optimise = true
       elseif p:sub(1, 1) == "d" then opt.optimise = false

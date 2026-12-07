@@ -21,9 +21,9 @@ function M.ditherOn(x, y, level)
 end
 local ditherOn = M.ditherOn
 
--- Restores the "max 2 colours per cell" rule after painting `keep`: the cell
--- keeps `keep` (or, if absent, its most common colour) plus its most common
--- other colour; other pixels snap to whichever of the two is nearer.
+-- Restores the "max 2 colors per cell" rule after painting `keep`: the cell
+-- keeps `keep` (or, if absent, its most common color) plus its most common
+-- other color; other pixels snap to whichever of the two is nearer.
 function M.fixCell(img, cx, cy, keep, set)
   if cx < 0 or cy < 0 or cx >= img.w or cy >= img.h then return end
   set = set or directSet
@@ -124,7 +124,7 @@ function M.line(x0, y0, x1, y1, fn)
   end
 end
 
--- Fills the 4-connected area of pixel (x, y)'s colour with `color`.
+-- Fills the 4-connected area of pixel (x, y)'s color with `color`.
 function M.floodFill(img, x, y, color, set)
   set = set or directSet
   local pw, ph, px = img.pw, img.ph, img.px
@@ -153,8 +153,8 @@ function M.floodFill(img, x, y, color, set)
   fixTouched(img, touched, color, set)
 end
 
--- The colour covering most of a cell, and the pixel position (x, y) of
--- one pixel with that colour.
+-- The color covering most of a cell, and the pixel position (x, y) of
+-- one pixel with that color.
 function M.cellMajority(img, cx, cy)
   local b = cy * 3 * img.pw + cx * 2
   local cnt, best, bc, bp = {}, nil, -1, nil
@@ -211,7 +211,7 @@ function M.resizeCanvas(img, nw, nh, ax, ay, fill)
 end
 
 -- Scales the image to exactly nw x nh cells (nearest neighbour), then makes
--- every cell 2-colour again. mode "fit" (bars in `fill`), "fill" (crop) or
+-- every cell 2-color again. mode "fit" (bars in `fill`), "fill" (crop) or
 -- "stretch" decides what happens when the aspect ratio changes; (ax, ay) is
 -- the anchor. Returns the new pixel image and a moved copy of the text
 -- layer (img itself is not changed).
