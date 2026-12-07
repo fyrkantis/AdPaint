@@ -116,7 +116,7 @@ return function(ed)
   end
 
   -- Scales the image to exactly the entered size; if the aspect ratio
-  -- changes, the image is fitted (bars in the darkest color), filled (cropped)
+  -- changes, the image is fitted (bars in the R color), filled (cropped)
   -- or stretched. Text boxes move along.
   function ed.scaleImage()
     local img = ed.doc().img
@@ -132,7 +132,7 @@ return function(ed)
       mode, ax, ay = ed.chooseScaleMode()
       if not mode then return end
     end
-    replaceImage(function(i) return paint.scale(i, nw, nh, mode, ax, ay, adimg.darkest(i.palette)) end)
+    replaceImage(function(i) return paint.scale(i, nw, nh, mode, ax, ay, ed.secondary) end)
     ed.setStatus(("Image scaled to %dx%d"):format(nw, nh))
   end
 

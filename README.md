@@ -175,7 +175,7 @@ adview setup | help
   **scale the image** (text boxes move along). Resizing the canvas asks which corner, side or
   the centre to keep the image at (tap a square twice, or use the arrows and Enter). Scaling
   always gives exactly the size you enter; if that changes the aspect ratio you choose **Bars**
-  (keep the ratio, bars in the palette's darkest color), **Fill** (keep the ratio, crop the overflow) or
+  (keep the ratio, bars in the R color), **Fill** (keep the ratio, crop the overflow) or
   **Stretch**, and for Bars/Fill an anchor (centre by default).
 * Every prompt and question on the bottom row has touch buttons (OK/Cancel, Save/Discard/Cancel...),
   so nothing gets stuck on a touch-only monitor. File prompts suggest completions (grayed out):
