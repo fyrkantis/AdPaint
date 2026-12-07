@@ -33,7 +33,7 @@ local HELP = {
   "Rulers (R): monitors shaped differently from the image",
   "crop its edges. Green parts are never cropped, yellow",
   "sometimes, red always. Keep text in green. 'Ruler",
-  "sizes...' sets the monitor sizes (in blocks).",
+  "sizes...' sets the monitor sizes (in blocks) or resets them.",
   "",
   "Color palette...: import or export palettes (.pal .gpl",
   ".hex). Import: Match keeps the look, Replace recolors.",
@@ -408,9 +408,23 @@ return function(ed)
   -- The monitor sizes (in blocks) the rulers are worked out for; saved in
   -- the setting adpaint.ruler_displays.
   function ed.rulerSizesDialog()
-    local _, text = ed.rulerDisplays()
-    local r = U.prompt("Monitor sizes (blocks): ", text)
-    if not r then return end
+    local how = U.choose("Ruler sizes:", { { "Change", "change" }, { "Default", "default" }, { "Cancel", "c" } })
+    local r
+    if how == "change" then
+      local _, text = ed.rulerDisplays()
+      r = U.prompt("Monitor sizes (blocks): ", text)
+      if not r then return end
+    elseif how ~= "default" then
+      return
+    end
+    if how == "default" or not r:find("%S") then
+      -- back to the built-in list: forget the saved setting
+      settings.unset("adpaint.ruler_displays")
+      settings.save()
+      ed.rulers = true
+      ed.setStatus("Ruler sizes reset to default", 6)
+      return
+    end
     local list, err = displays.parseBlockList(r)
     if not list then ed.setStatus(err, 6); return end
     local parts = {}

@@ -147,8 +147,8 @@ adview setup | help
   monitor sizes and color every column and row: **green** = shown on all of those monitors,
   **yellow** = cropped away on some of them, **red** = cropped away on all of them. Keep text and
   anything important in the green area. The calculation is the same one adview uses (default
-  compromise mode). "Ruler sizes..." sets the monitor sizes in blocks (default
-  `2x1,3x2,4x2,5x3,6x3,7x4,8x4,9x5,10x5`; saved in the setting `adpaint.ruler_displays`).
+  compromise mode). "Ruler sizes..." changes the monitor sizes in blocks, or resets them to the
+  default `2x1,3x2,4x2,5x3,6x3,7x4,8x4,9x5,10x5` (saved in the setting `adpaint.ruler_displays`).
 * **Color palette...** in the menu: **Import** a palette file into the image (**Match** moves every pixel
   and text color to the nearest new color, so the picture looks the same; **Replace** puts the
   new colors into the slots, recoloring the picture), **Export** the image's 16 colors, or
