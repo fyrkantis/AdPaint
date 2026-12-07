@@ -20,8 +20,9 @@ Usage (adpaint lite: no image import):
 local USAGE_MONITOR = [[
  adpaint -m <side> [-s <scale>] [file ...]
                       paint on an advanced monitor;
-                      -s text scale 0.5-5 (default:
-                      setting adpaint.text_scale)
+                      -s text scale 0.5-5 (default
+                      0.5; "Text scale..." in the
+                      menu changes the default)
 ]]
 local USAGE_CONVERT = [[
  adpaint convert <image> [out.adi] [options]
@@ -29,7 +30,9 @@ local USAGE_CONVERT = [[
                       this terminal)
        --height <n>   height (default: keep aspect)
    -c, --colours <n>  colours to use, 2-16 (16)
-   -p, --palette <p>  optimised (default) or default
+   -p, --palette <p>  optimised (default), default,
+                      or a palette file (.pal .gpl
+                      .hex) to use exactly
    -n, --no-dither    don't dither
        --mode <m>     bars (default)/fill/stretch
                       when the aspect ratio changes
@@ -59,7 +62,8 @@ local function completeArgs(sh, index, text, previous)
   if prev == "-m" then return c.peripheral(sh, text, previous, true) end
   if prev == "--mode" then return c.choice(sh, text, previous, { "bars", "fill", "stretch" }, true) end
   if prev == "-p" or prev == "--palette" then
-    return c.choice(sh, text, previous, { "optimised", "default" }, true)
+    return cli.addChoices(c.choice(sh, text, previous, { "optimised", "default" }, true),
+      c.dirOrFile(sh, text, previous, true))
   end
   local isConvert = previous[2] == "convert"
   if text:sub(1, 1) == "-" then
@@ -88,7 +92,21 @@ local function cliConvert(argv)
     if a == "-w" or a == "--width" then opt.w = tonumber(v); i = i + 2
     elseif a == "--height" then opt.h = tonumber(v); i = i + 2
     elseif a == "-c" or a == "--colours" or a == "--colors" then opt.colours = tonumber(v); i = i + 2
-    elseif a == "-p" or a == "--palette" then opt.optimise = (v or ""):sub(1, 1):lower() ~= "d"; i = i + 2
+    elseif a == "-p" or a == "--palette" then
+      local p = (v or ""):lower()
+      if p == "optimised" or p == "optimized" or p == "o" then opt.optimise = true
+      elseif p == "default" or p == "d" then opt.optimise = false
+      elseif v and fs.exists(shell.resolve(v)) and not fs.isDir(shell.resolve(v)) then
+        local cols, err = require("lib.formats.palette").load(shell.resolve(v))
+        if not cols then printError(v .. ": " .. tostring(err)); return end
+        if err == true then print("Only the palette's first 16 colours are used.") end
+        opt.palette = cols
+      elseif p:sub(1, 1) == "o" then opt.optimise = true
+      elseif p:sub(1, 1) == "d" then opt.optimise = false
+      else
+        printError("--palette must be optimised, default or a palette file"); return
+      end
+      i = i + 2
     elseif a == "-n" or a == "--no-dither" then opt.dither = false; i = i + 1
     elseif a == "--mode" then
       opt.mode = (v or ""):lower()

@@ -1,6 +1,7 @@
 -- Editor dialogs: canvas size / image scale, colour editor, special
--- character picker, palette reset, text scale, new canvas, help.
+-- character picker, palette files and reset, text scale, new canvas, help.
 local adimg = require("lib.formats.adimg")
+local palette = require("lib.formats.palette")
 local paint = require("lib.paint")
 local displays = require("lib.displays")
 local features = require("lib.features")
@@ -27,8 +28,17 @@ local HELP = {
   "background. Chars inserts special characters.",
   "Monitors: tap 'Sets L' to switch L/R; Pan: tap a spot.",
   "Click the size (bottom right) to resize or scale.",
-  "R rulers: green = always visible on the listed monitor",
-  "sizes (menu: Ruler sizes...), yellow = on some, red = never.",
+  "",
+  "Rulers (R): adview shows an image on a monitor at the text",
+  "scale that fits best and centres it, so on monitors whose",
+  "shape differs from the image's the edges get cropped. The",
+  "strips above and left of the canvas show this for the",
+  "monitor sizes in 'Ruler sizes...' (in blocks, e.g. 3x2):",
+  "green rows/columns are shown on every one of those monitors,",
+  "yellow are cropped on some, red on all. Keep text in green.",
+  "",
+  "Palette... imports/exports palette files (.pal .gpl .hex).",
+  "Import: Match keeps the look, Replace recolours the slots.",
   "Run 'adpaint help' in the shell for command usage.",
 }
 
@@ -325,11 +335,80 @@ return function(ed)
     ed.applyPalette()
   end
 
+  -- Palette files (JASC .pal, GIMP .gpl or hex; see lib/formats/palette.lua).
+  -- Asks for one and reads it. Returns its colours, or nil.
+  function ed.askPaletteFile(label)
+    local r = U.prompt(label or "Palette file: ", "", ed.completePath)
+    if not r or r == "" then return nil end
+    local cols, err = palette.load(shell.resolve(r))
+    if not cols then ed.setStatus(tostring(err), 6); return nil end
+    if err == true then ed.setStatus("Only the palette's first 16 colours are used", 6) end
+    return cols
+  end
+
+  function ed.exportPalette()
+    local d = ed.doc()
+    local base = (d.path and fs.getName(d.path) or "palette"):gsub("%.[^%.]*$", "")
+    local default = fs.combine(d.path and fs.getDir(d.path) or "", base .. ".pal")
+    local r = U.prompt("Save palette as: ", "/" .. default, ed.completePath)
+    if not r or r == "" then return end
+    local path = shell.resolve(r)
+    if fs.exists(path) and not U.confirm(fs.getName(path) .. " exists. Overwrite?") then return end
+    local ok, err = palette.save(path, palette.fromSlots(d.img.palette))
+    ed.setStatus(ok and ("Palette saved: " .. fs.getName(path)) or ("Save failed: " .. tostring(err)), 6)
+  end
+
+  -- Puts a palette file's colours into slots 0.. of the image. "Match"
+  -- keeps the picture's look: every pixel (and text box colour) moves to the
+  -- nearest of the new colours. "Replace" keeps the pixels' slots, so the
+  -- picture is recoloured.
+  function ed.importPalette()
+    local cols = ed.askPaletteFile()
+    if not cols then return end
+    local how = U.choose("Apply palette:", { { "Match", "match" }, { "Replace", "replace" }, { "Cancel", "c" } })
+    if how ~= "match" and how ~= "replace" then return end
+    local img = ed.doc().img
+    local old = ed.palette()
+    local new = palette.toSlots(cols, old)
+    ed.beginOp("full") -- snapshots px/text/palette: replace them, don't edit in place
+    if how == "match" then
+      local map = {}
+      for c = 0, 15 do
+        local best, bd = 0, math.huge
+        for j = 0, #cols - 1 do
+          local dd = adimg.dist(old[c], new[j])
+          if dd < bd then best, bd = j, dd end
+        end
+        map[c] = best
+      end
+      local px = {}
+      for i = 1, #img.px do px[i] = map[img.px[i]] end
+      img.px = px
+      img.text = adimg.copyText(img.text)
+      for _, b in ipairs(img.text) do
+        b.fg = map[b.fg]
+        if b.bg then b.bg = map[b.bg] end
+      end
+    end
+    img.palette = not palette.isDefault(new) and new or nil
+    ed.endOp()
+    ed.applyPalette()
+    ed.setStatus(("Palette: %d colours (%s)"):format(#cols, how == "match" and "matched" or "replaced"), 6)
+  end
+
+  function ed.paletteMenu()
+    local r = U.choose("Palette:", { { "Import", "import" }, { "Export", "export" }, { "Reset", "reset" },
+                                     { "Cancel", "c" } })
+    if r == "import" then ed.importPalette()
+    elseif r == "export" then ed.exportPalette()
+    elseif r == "reset" then ed.resetPalette() end
+  end
+
   -- The monitor sizes (in blocks) the rulers are worked out for; saved in
   -- the setting adpaint.ruler_displays.
   function ed.rulerSizesDialog()
     local _, text = ed.rulerDisplays()
-    local r = U.prompt("Monitor sizes: ", text)
+    local r = U.prompt("Monitor sizes (blocks): ", text)
     if not r then return end
     local list, err = displays.parseBlockList(r)
     if not list then ed.setStatus(err, 6); return end

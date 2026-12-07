@@ -22,7 +22,7 @@ return function(ed)
     { "Resize canvas...", "", ed.resizeCanvas, "\172" },
     { "Scale image...", "", ed.scaleImage, "\3" },
     { "Edit colour L...", "^E", ed.editColour, "\127" },
-    { "Reset colours", "", ed.resetPalette },
+    { "Palette...", "", ed.paletteMenu },
     { "Rulers", "R", ed.toggleRulers, "\124" },
     { "Ruler sizes...", "", ed.rulerSizesDialog },
     { "Undo", "^Z", function() ed.undo() end, "\27" },
@@ -37,9 +37,9 @@ return function(ed)
     end
   end
   if ed.U.monitor then
-    -- right under "Reset colours"
+    -- right under "Palette..."
     local at = 1
-    for i, it in ipairs(ed.menuItems) do if it[1] == "Reset colours" then at = i + 1 end end
+    for i, it in ipairs(ed.menuItems) do if it[1] == "Palette..." then at = i + 1 end end
     table.insert(ed.menuItems, at, { "Text scale...", "", ed.textScaleDialog })
   end
 

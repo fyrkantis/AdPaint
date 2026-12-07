@@ -84,9 +84,9 @@ bundles when you want readable error messages.
 ## Command line
 ```
 adpaint [file ...]                 open .adi files in tabs (PNG/JPEG/BMP are imported)
-adpaint -m <side> [-s <scale>] ... paint on an advanced monitor
+adpaint -m <side> [-s <scale>] ... paint on an advanced monitor (text scale 0.5 unless set)
 adpaint convert <image> [out.adi] [-w <cells>] [--height <cells>] [-c <2-16>]
-                [-p optimised|default] [--no-dither] [--mode bars|fill|stretch] [--force]
+                [-p optimised|default|<palette file>] [--no-dither] [--mode bars|fill|stretch] [--force]
 adpaint setup                      enable filename completion at every boot
 adpaint help
 ```
@@ -140,12 +140,21 @@ adview setup | help
   short, with at most a few columns of bars. Monitors of 2:1 blocks are relatively wider than
   the others, so no size fits all of them exactly. 36x12 is the same fit with half-size text
   and twice the detail.
-* **Rulers** (`R`, or "Rulers" in the menu): strips above and left of the canvas show, per column
-  and row, whether that part of the image is visible on every listed monitor size (green), on
-  some (yellow) or on none (red), worked out the way adview shows images (compromise mode,
-  centred). Keep text in the green area. "Ruler sizes..." sets the monitor sizes in blocks
-  (default `2x1,3x2,4x2,5x3,6x3,7x4,8x4,9x5,10x5`; saved in the setting
-  `adpaint.ruler_displays`).
+* **Rulers** (`R`, or "Rulers" in the menu) show how much of the image survives being cropped
+  by monitors. adview shows an image at the text scale that suits each monitor best and centres
+  it there; on a monitor whose shape differs from the image's, the edges that don't fit are cut
+  off (or bars are added). The strips above and left of the canvas work this out for a list of
+  monitor sizes and colour every column and row: **green** = shown on all of those monitors,
+  **yellow** = cropped away on some of them, **red** = cropped away on all of them. Keep text and
+  anything important in the green area. The calculation is the same one adview uses (default
+  compromise mode). "Ruler sizes..." sets the monitor sizes in blocks (default
+  `2x1,3x2,4x2,5x3,6x3,7x4,8x4,9x5,10x5`; saved in the setting `adpaint.ruler_displays`).
+* **Palette...** in the menu: **Import** a palette file into the image (**Match** moves every pixel
+  and text colour to the nearest new colour, so the picture looks the same; **Replace** puts the
+  new colours into the slots, recolouring the picture), **Export** the image's 16 colours, or
+  **Reset** to the default CC colours. Files are JASC `.pal` (written by default), GIMP `.gpl` or
+  plain `.hex` (one RRGGBB per line), as used by Aseprite, GIMP and lospec.com; reading detects
+  the format, writing follows the file name's extension. Up to 16 colours are used.
 * Layout, top to bottom: tabs, canvas, a **settings bar** for the current tool, the palette, and
   the tool bar. Tools show as icon + name, or just icons on narrow screens (pocket computers).
 * Tabs: the top row. `=` opens the menu, `×` closes a tab, `+` adds a blank canvas.
@@ -202,7 +211,9 @@ dropped file can be (server config `upload_max_size`), so very large photos may 
 You choose the size in cells (a cell is 2x3 pixels; if it changes the aspect ratio you get the
 same Bars / Fill / Stretch choice as when scaling, with bars in the R colour), **dithering**
 (palette PNGs offer "None" first), an **optimised** palette (stored in the file and applied to the
-monitor) or the **default** CC palette, and how many **colours** (2-16) the image may use.
+monitor), the **default** CC palette or a palette **file** (`.pal`, `.gpl` or `.hex`: the image uses
+exactly its colours, e.g. to give several ads the same colours), and, unless you picked a file,
+how many **colours** (2-16) the image may use.
 
 * Images with up to 4096 colours (logos, maps, pixel art) keep their **exact colours**. With more
   colours than allowed, they are picked by "pixel count x distance to the colours already

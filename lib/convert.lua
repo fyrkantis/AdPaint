@@ -487,6 +487,9 @@ end
 -- Imports an encoded image file (string) into a new adimg image.
 -- opts: w, h (cells), dither (bool), optimise (bool: custom palette),
 --       colours (2..16, how many palette colours the image may use),
+--       palette (a list of 1..16 0xRRGGBB colours, e.g. from a palette file:
+--       the image uses exactly these, in slots 0.., and ignores optimise
+--       and colours),
 --       mode ("stretch" (default), "fit" or "fill") with anchor ax, ay,
 --       background (0xRRGGBB used behind transparent pixels), yield, status(msg)
 function M.import(data, opts)
@@ -532,7 +535,13 @@ function M.import(data, opts)
   local palette = adimg.DEFAULT_PALETTE
   local custom, allowed = nil, nil
   local k = math.max(2, math.min(16, opts.colours or 16))
-  if opts.optimise then
+  if opts.palette then
+    local pal = require("lib.formats.palette")
+    palette = pal.toSlots(opts.palette)
+    if not pal.isDefault(palette) then custom = palette end
+    allowed = {}
+    for i = 1, math.min(16, #opts.palette) do allowed[i] = i - 1 end
+  elseif opts.optimise then
     status("Optimising palette...")
     if not hist.overflow then
       custom, allowed = pixelArtPalette(hist, k)

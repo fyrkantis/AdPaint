@@ -100,7 +100,7 @@ return function(ed)
   function ed.toggleRulers()
     ed.rulers = not ed.rulers
     for _, d in ipairs(ed.docs) do ed.clampView(d) end
-    if ed.rulers then ed.setStatus("Rulers: green=always, yellow=sometimes, red=never", 6) end
+    if ed.rulers then ed.setStatus("Rulers: green = never cropped by monitors (Help)", 6) end
   end
 
   local HEX = adimg.IDX_TO_HEX

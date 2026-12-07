@@ -64,14 +64,23 @@ return function(ed)
     opts[3] = { "Cancel", "c" }
     local dith = U.choose("Dithering:", opts)
     if dith == nil or dith == "c" then return end
-    local opt = U.choose("Palette:", { { "Optimised", true }, { "Default", false }, { "Cancel", "c" } })
+    local opt = U.choose("Palette:", { { "Optimised", true }, { "Default", false }, { "File...", "file" },
+                                       { "Cancel", "c" } })
     if opt == nil or opt == "c" then return end
-    r = U.prompt("Colours to use (2-16): ", "16")
-    if not r then return end
-    local ncol = max(2, min(16, floor(tonumber(r) or 16)))
+    local ncol, fileCols = 16, nil
+    if opt == "file" then
+      -- the image gets exactly the file's colours
+      fileCols = ed.askPaletteFile("Palette file: ")
+      if not fileCols then return end
+      opt = false
+    else
+      r = U.prompt("Colours to use (2-16): ", "16")
+      if not r then return end
+      ncol = max(2, min(16, floor(tonumber(r) or 16)))
+    end
     busy("Importing...")
     local ok, img, ierr = pcall(convert.import, data, {
-      w = cw, h = ch, dither = dith, optimise = opt, colours = ncol,
+      w = cw, h = ch, dither = dith, optimise = opt, colours = ncol, palette = fileCols,
       mode = mode, ax = ax, ay = ay,
       background = ed.palette()[ed.secondary],
       yield = ed.yielder(),
