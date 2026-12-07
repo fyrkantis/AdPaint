@@ -117,15 +117,17 @@ function M.new(ctx)
     return layouts[#layouts]
   end
 
-  -- Draws buttons { label, value } right-aligned on the bottom row; returns
-  -- hit boxes and the last column left free for other content.
-  function U.bottomButtons(buttons)
+  -- Draws buttons { label, value } right-aligned on the bottom row; button
+  -- number `default` (what Enter picks) is highlighted. Returns hit boxes
+  -- and the last column left free for other content.
+  function U.bottomButtons(buttons, default)
     local W, H = win.getSize()
     local hits, x = {}, W + 1
     for i = #buttons, 1, -1 do
       local label = " " .. buttons[i][1] .. " "
       x = x - #label
-      blitAt(x, H, label, col.text, col.bar)
+      if i == default then blitAt(x, H, label, col.dark, col.hi)
+      else blitAt(x, H, label, col.text, col.bar) end
       hits[#hits + 1] = { x, x + #label - 1, buttons[i][2] }
       x = x - 1
     end
@@ -133,13 +135,14 @@ function M.new(ctx)
   end
 
   -- The dialog bar on the bottom row: `label` on the left (cut to fit),
-  -- buttons on the right. Returns hits and the last free column.
-  function U.bottomBar(label, buttons)
+  -- buttons on the right, button `default` highlighted. Returns hits and
+  -- the last free column.
+  function U.bottomBar(label, buttons, default)
     local _, H = win.getSize()
     win.setCursorPos(1, H)
     win.setBackgroundColor(2 ^ col.accent); win.setTextColor(2 ^ col.text)
     win.clearLine()
-    local hits, free = U.bottomButtons(buttons)
+    local hits, free = U.bottomButtons(buttons, default)
     win.setCursorPos(1, H)
     win.setBackgroundColor(2 ^ col.accent)
     if label then win.write(label:sub(1, max(0, free))) end
@@ -235,7 +238,7 @@ function M.new(ctx)
     local function overlay()
       local _, H = win.getSize()
       local free
-      hits, free = U.bottomBar(nil, { { "OK", "ok" }, { "Cancel", "cancel" } })
+      hits, free = U.bottomBar(nil, { { "OK", "ok" }, { "Cancel", "cancel" } }, 1)
       local lab = label:sub(1, max(0, free - 8))
       win.write(lab)
       local fx = #lab + 1
@@ -303,7 +306,7 @@ function M.new(ctx)
   function U.choose(question, options)
     local hits
     return U.modal(function()
-      hits = U.bottomBar(question, options)
+      hits = U.bottomBar(question, options, 1)
     end, function(ev, button, x, y)
       local _, H = win.getSize()
       if ev[1] == "terminate" then return true, nil
@@ -351,7 +354,7 @@ function M.new(ctx)
         end
         cells[i] = { gx, gy, gx + bw - 1, gy + bh - 1 }
       end
-      hits = U.bottomBar("Anchor: " .. ANCHOR_NAMES[pick], { { "OK", "ok" }, { "Cancel", "cancel" } })
+      hits = U.bottomBar("Anchor: " .. ANCHOR_NAMES[pick], { { "OK", "ok" }, { "Cancel", "cancel" } }, 1)
     end, function(ev, button, x, y)
       local _, H = win.getSize()
       if ev[1] == "terminate" then return true, false
@@ -438,7 +441,7 @@ function M.new(ctx)
         and { { "Up", "up" }, { atEnd and "End" or "More", "down" }, { "Close", "close" } }
         or { { "\30", "up" }, { "\31", "down" }, { "\215", "close" } }
       local where = #wrapped <= rows and "" or (" %d-%d/%d"):format(top, min(#wrapped, top + rows - 1), #wrapped)
-      hits = U.bottomBar(where, buttons)
+      hits = U.bottomBar(where, buttons, 3) -- Enter closes
     end, function(ev, button, x, y)
       local _, H = win.getSize()
       local e = ev[1]

@@ -1,11 +1,14 @@
 -- palette: reading and writing color palette files, so palettes can be
 -- shared between images and with other programs (Aseprite, GIMP, lospec).
 --
+-- Writes hex: the colors as RRGGBB, separated by spaces, on one line
+-- (like the palette line of an .adi file).
 -- Reads (detected from the contents):
+--   hex              RRGGBB / #RRGGBB values separated by spaces or new
+--                    lines (also AARRGGBB, as Paint.NET writes); lines
+--                    starting with ; # or -- are comments
 --   JASC-PAL (.pal)  "JASC-PAL", "0100", count, then "R G B" lines
 --   GIMP (.gpl)      "GIMP Palette", then "R G B [name]" lines
---   hex (.hex/.txt)  one RRGGBB (or #RRGGBB) per line
--- Writes the format matching the file's extension (.gpl, .hex, else JASC).
 -- Colors are 0xRRGGBB numbers; a palette is a list of 1..16 of them (more
 -- are cut off). An image palette has slots 0..15 (see adimg.DEFAULT_PALETTE).
 local adimg = require("lib.formats.adimg")
@@ -40,10 +43,12 @@ function M.parse(text)
     end
   else
     for line in text:gmatch("[^\n]+") do
-      local hex = line:match("^%s*#?(%x%x%x%x%x%x)%f[^%x]")
-      if hex then cols[#cols + 1] = tonumber(hex, 16)
-      elseif line:match("%S") and not line:match("^%s*[;#%-]") then
-        return nil, "not a palette file (JASC .pal, GIMP .gpl or hex)"
+      if not line:match("^%s*;") and not line:match("^%s*%-%-") and not line:match("^%s*#%X") then
+        for word in line:gmatch("[^%s,]+") do
+          local hex = word:match("^#?(%x%x%x%x%x%x)$") or word:match("^#?%x%x(%x%x%x%x%x%x)$")
+          if not hex then return nil, "not a palette file (hex, JASC .pal or GIMP .gpl)" end
+          cols[#cols + 1] = tonumber(hex, 16)
+        end
       end
     end
   end
@@ -53,34 +58,11 @@ function M.parse(text)
   return cols, cut
 end
 
--- File contents for colors `cols` in `format` ("pal", "gpl" or "hex").
-function M.serialize(cols, format)
+-- File contents for colors `cols`: RRGGBB values separated by spaces.
+function M.serialize(cols)
   local out = {}
-  if format == "hex" then
-    for _, c in ipairs(cols) do out[#out + 1] = ("%06x"):format(c) end
-  else
-    if format == "gpl" then
-      out[1] = "GIMP Palette"
-      out[2] = "Name: adpaint"
-      out[3] = "#"
-    else
-      out[1], out[2], out[3] = "JASC-PAL", "0100", tostring(#cols)
-    end
-    for _, c in ipairs(cols) do
-      local r, g, b = adimg.rgb(c)
-      out[#out + 1] = format == "gpl" and ("%3d %3d %3d\t#%06x"):format(r, g, b, c) or ("%d %d %d"):format(r, g, b)
-    end
-  end
-  out[#out + 1] = ""
-  return table.concat(out, "\n")
-end
-
--- The format to write for a file name: "gpl", "hex" or "pal".
-function M.formatFor(path)
-  local ext = (path:match("%.([^%./]+)$") or ""):lower()
-  if ext == "gpl" then return "gpl" end
-  if ext == "hex" or ext == "txt" then return "hex" end
-  return "pal"
+  for k, c in ipairs(cols) do out[k] = ("%06x"):format(c) end
+  return table.concat(out, " ") .. "\n"
 end
 
 function M.load(path)
@@ -94,7 +76,7 @@ end
 function M.save(path, cols)
   local f, err = fs.open(path, "wb")
   if not f then return nil, err or ("Cannot write " .. path) end
-  f.write(M.serialize(cols, M.formatFor(path)))
+  f.write(M.serialize(cols))
   f.close()
   return true
 end

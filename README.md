@@ -86,14 +86,13 @@ bundles when you want readable error messages.
 adpaint [file ...]                 open .adi files in tabs (PNG/JPEG/BMP are imported)
 adpaint -m <side> [-s <scale>] ... paint on an advanced monitor (text scale 0.5 unless set)
 adpaint convert <image> [out.adi] [-w <cells>] [--height <cells>] [-c <2-16>]
-                [-p optimised|default|<palette file>] [--no-dither] [--mode bars|fill|stretch] [--force]
+                [-p optimised|default|<palette file>] [-d <0-100>] [--mode bars|fill|stretch] [--force]
 adpaint setup                      enable filename completion at every boot
 adpaint help
 ```
 `convert` turns an image into an .adi without opening the editor (by default it fits the
-terminal, uses 16 colors, an optimised palette and dithering (`--no-dither` keeps logos and
-pixel art crisp), uses white bars (`--mode bars`) when both
-sizes are given, and writes next to the input).
+terminal, uses 16 colors, an optimised palette and no dithering (`-d 80` suits photos), uses
+bars (`--mode bars`) when both sizes are given, and writes next to the input).
 Tab completion for subcommands, options, files and monitor names is active after adpaint has
 run once; `adpaint setup` adds one line to your startup so it's there after reboots too.
 
@@ -152,9 +151,10 @@ adview setup | help
 * **Color palette...** in the menu: **Import** a palette file into the image (**Match** moves every pixel
   and text color to the nearest new color, so the picture looks the same; **Replace** puts the
   new colors into the slots, recoloring the picture), **Export** the image's 16 colors, or
-  **Reset** to the default CC colors. Files are JASC `.pal` (written by default), GIMP `.gpl` or
-  plain `.hex` (one RRGGBB per line), as used by Aseprite, GIMP and lospec.com; reading detects
-  the format, writing follows the file name's extension. Up to 16 colors are used.
+  **Reset** to the default CC colors. Exported files hold the colors as hex, separated by spaces
+  (`f0f0f0 f2b233 ...`, like the palette line of an .adi file). Importing also reads hex files
+  with one color per line (lospec.com), JASC `.pal` (Aseprite) and GIMP `.gpl` files. Up to 16
+  colors are used.
 * Layout, top to bottom: tabs, canvas, a **settings bar** for the current tool, the palette, and
   the tool bar. Tools show as icon + name, or just icons on narrow screens (pocket computers).
 * Tabs: the top row. `=` opens the menu, `×` closes a tab, `+` adds a blank canvas.
@@ -215,17 +215,23 @@ Files dropped while a prompt is open are imported once it closes. CC: Tweaked li
 dropped file can be (server config `upload_max_size`), so very large photos may need shrinking first.
 
 You choose the size in cells (a cell is 2x3 pixels; if it changes the aspect ratio you get the
-same Bars / Fill / Stretch choice as when scaling, with bars in the palette's darkest color), **dithering**
-(palette PNGs offer "None" first), an **optimised** palette (stored in the file and applied to the
-monitor), the **default** CC palette or a palette **file** (`.pal`, `.gpl` or `.hex`: the image uses
-exactly its colors, e.g. to give several ads the same colors), and, unless you picked a file,
-how many **colors** (2-16) the image may use.
+same Bars / Fill / Stretch choice as when scaling), the **dithering** strength (0-100, default 0 =
+none; about 80 suits photos), an **optimised** palette (stored in the file and applied to the
+monitor), the **default** CC palette or a palette **file** (the image uses exactly its colors, e.g.
+to give several ads the same colors), and, unless you picked a file, how many **colors** (2-16)
+the image may use.
+
+Bars get a palette slot of their own when the image uses fewer than 16 colors: the darkest of
+the spare slots, so recoloring that slot later changes only the bars. With all 16 colors in use
+they are the darkest color. In every choice bar the default (what Enter picks) is highlighted.
 
 * Images with up to 4096 colors (logos, maps, pixel art) keep their **exact colors**. With more
   colors than allowed, they are picked by "pixel count x distance to the colors already
   chosen", so small but distinct colors (text, lines) survive. Without dithering, every shrunk
   pixel takes one real color of its area (favouring thin details over the background), so the
-  result stays crisp; with dithering, pixels are averaged and the exact colors dithered.
+  result stays crisp; with dithering, pixels are averaged and the exact colors dithered. The
+  strength is how much of each pixel's color error is passed on to its neighbours
+  (Floyd-Steinberg error diffusion).
 * Photos (more colors) get a fitted palette: a median cut that always splits the color group
   with the largest error (so a big flat background can't use up the palette), plus k-means.
 

@@ -57,13 +57,11 @@ return function(ed)
       mode, ax, ay = ed.chooseScaleMode()
       if not mode then return end
     end
-    -- Palette PNGs are usually pixel art / logos, which tend to look best
-    -- undithered, so "None" is offered first there (Enter picks it).
-    local opts = { { "Dither", true }, { "None", false } }
-    if info.indexed then opts[1], opts[2] = opts[2], opts[1] end
-    opts[3] = { "Cancel", "c" }
-    local dith = U.choose("Dithering:", opts)
-    if dith == nil or dith == "c" then return end
+    -- Dithering strength: 0 keeps flat areas, logos and pixel art crisp;
+    -- photos look smoother with about 80.
+    r = U.prompt("Dithering 0-100 (0 = none): ", "0")
+    if not r then return end
+    local dith = max(0, min(100, tonumber(r) or 0)) / 100
     local opt = U.choose("Palette:", { { "Optimised", true }, { "Default", false }, { "File...", "file" },
                                        { "Cancel", "c" } })
     if opt == nil or opt == "c" then return end

@@ -35,8 +35,8 @@ local HELP = {
   "sometimes, red always. Keep text in green. 'Ruler",
   "sizes...' sets the monitor sizes (in blocks) or resets them.",
   "",
-  "Color palette...: import or export palettes (.pal .gpl",
-  ".hex). Import: Match keeps the look, Replace recolors.",
+  "Color palette...: import or export palette files.",
+  "Import: Match keeps the look, Replace recolors.",
   "",
   "Q closes popups (pickers, color editor, choices, help).",
   "Run 'adpaint help' in the shell for command usage.",
@@ -283,7 +283,7 @@ return function(ed)
           blitAt(x0 + 20, y, string.rep("\127", n) .. string.rep(" ", 7 - n), col.text, col.dark)
         end
         button(x0 + 2, y0 + 7, " Hex... ", "hex")
-        hits = U.bottomBar("Edit color L (Q cancels)", { { "OK", "ok" }, { "Cancel", "cancel" } })
+        hits = U.bottomBar("Edit color L (Q cancels)", { { "OK", "ok" }, { "Cancel", "cancel" } }, 1)
       end, function(ev, button, x, y)
         -- every event ends a round so the preview is updated before redrawing
         if ev[1] == "terminate" then return true, false
@@ -336,7 +336,8 @@ return function(ed)
     ed.applyPalette()
   end
 
-  -- Palette files (JASC .pal, GIMP .gpl or hex; see lib/formats/palette.lua).
+  -- Palette files (written as hex; JASC .pal and GIMP .gpl can be read too;
+  -- see lib/formats/palette.lua).
   -- Asks for one and reads it. Returns its colors, or nil.
   function ed.askPaletteFile(label)
     local r = U.prompt(label or "Palette file: ", "", ed.completePath)
@@ -350,7 +351,7 @@ return function(ed)
   function ed.exportPalette()
     local d = ed.doc()
     local base = (d.path and fs.getName(d.path) or "palette"):gsub("%.[^%.]*$", "")
-    local default = fs.combine(d.path and fs.getDir(d.path) or "", base .. ".pal")
+    local default = fs.combine(d.path and fs.getDir(d.path) or "", base .. ".hex")
     local r = U.prompt("Save palette as: ", "/" .. default, ed.completePath)
     if not r or r == "" then return end
     local path = shell.resolve(r)

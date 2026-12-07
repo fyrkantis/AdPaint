@@ -29,11 +29,11 @@ local USAGE_CONVERT = [[
    -w, --width <n>    width in cells (default: fit
                       this terminal)
        --height <n>   height (default: keep aspect)
-   -c, --colors <n>  colors to use, 2-16 (16)
+   -c, --colors <n>   colors to use, 2-16 (16)
    -p, --palette <p>  optimised (default), default,
-                      or a palette file (.pal .gpl
-                      .hex) to use exactly
-   -n, --no-dither    don't dither
+                      or a palette file to use
+   -d, --dither <n>   dithering strength 0-100 (0:
+                      none, default; photos ~80)
        --mode <m>     bars (default)/fill/stretch
                       when the aspect ratio changes
    -f, --force        overwrite out.adi
@@ -51,8 +51,9 @@ local USAGE = USAGE_OPEN .. USAGE_MONITOR .. (features.import and USAGE_CONVERT 
 -- Shell integration: argument completion, "setup", "convert"
 ---------------------------------------------------------------------------
 local NUMBER_OPTS = { ["-w"] = true, ["--width"] = true, ["--height"] = true, ["-c"] = true,
-                      ["--colors"] = true, ["--colours"] = true, ["-s"] = true }
-local CONVERT_OPTS = { "--width", "--height", "--colors", "--palette", "--no-dither", "--mode", "--force" }
+                      ["--colors"] = true, ["--colours"] = true, ["-s"] = true,
+                      ["-d"] = true, ["--dither"] = true }
+local CONVERT_OPTS = { "--width", "--height", "--colors", "--palette", "--dither", "--mode", "--force" }
 
 local function completeArgs(sh, index, text, previous)
   local c = cli.completion()
@@ -107,7 +108,12 @@ local function cliConvert(argv)
         printError("--palette must be optimised, default or a palette file"); return
       end
       i = i + 2
-    elseif a == "-n" or a == "--no-dither" then opt.dither = false; i = i + 1
+    elseif a == "-d" or a == "--dither" then
+      local n = tonumber(v)
+      if not n or n < 0 or n > 100 then printError("--dither needs a strength from 0 to 100"); return end
+      opt.dither = n / 100
+      i = i + 2
+    elseif a == "-n" or a == "--no-dither" then opt.dither = 0; i = i + 1 -- (old option)
     elseif a == "--mode" then
       opt.mode = (v or ""):lower()
       if opt.mode == "bars" then opt.mode = "fit" end -- "fit" still accepted

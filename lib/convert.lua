@@ -194,10 +194,14 @@ end
 -- Palette optimisation (median cut + k-means refinement)
 ---------------------------------------------------------------------------
 
-local function samplePoints(R, G, B, n, limit)
+-- Up to about `limit` of the n pixels, leaving out bar pixels (skip[i]).
+local function samplePoints(R, G, B, n, limit, skip)
   local step = math.max(1, floor(n / limit))
   local pts = {}
-  for i = 1, n, step do pts[#pts + 1] = { R[i], G[i], B[i] } end
+  for i = 1, n, step do
+    if not (skip and skip[i]) then pts[#pts + 1] = { R[i], G[i], B[i] } end
+  end
+  if #pts == 0 then pts[1] = { 0, 0, 0 } end
   return pts
 end
 
@@ -210,8 +214,8 @@ local function luma(c) local r, g, b = adimg.rgb(c); return r * 0.3 + g * 0.59 +
 
 -- Picks the k colors of the default palette that represent the image best
 -- (greedy: repeatedly add the color that lowers the total error most).
-local function defaultSubset(R, G, B, n, k, yield)
-  local pts = samplePoints(R, G, B, n, 3000)
+local function defaultSubset(R, G, B, n, k, yield, skip)
+  local pts = samplePoints(R, G, B, n, 3000, skip)
   local DP = adimg.DEFAULT_PALETTE
   local PR, PG, PB = {}, {}, {}
   for c = 0, 15 do PR[c], PG[c], PB[c] = adimg.rgb(DP[c]) end
@@ -281,9 +285,9 @@ end
 -- Builds a custom palette with k colors fitted to the image: median cut
 -- that always splits the box with the largest total squared error (so a
 -- big flat background doesn't eat all the colors), then weighted k-means.
-local function optimisePalette(R, G, B, n, yield, k)
+local function optimisePalette(R, G, B, n, yield, k, skip)
   k = k or 16
-  local pts = samplePoints(R, G, B, n, 12000)
+  local pts = samplePoints(R, G, B, n, 12000, skip)
   local function boxStats(b)
     local sr, sg, sb, c = 0, 0, 0, b[2] - b[1] + 1
     for i = b[1], b[2] do local p = pts[i]; sr, sg, sb = sr + p[1], sg + p[2], sb + p[3] end
@@ -391,8 +395,12 @@ end
 -- Quantisation with the 2-colors-per-cell constraint
 ---------------------------------------------------------------------------
 
-local function quantise(R, G, B, cw, ch, palette, dither, yield, allowed)
+-- dither: error diffusion strength 0..1 (0 = none). bars[i] marks pixels
+-- that get color `barSlot` (bars around a fitted picture); a cell with
+-- both bar and picture pixels gives the picture part one color.
+local function quantise(R, G, B, cw, ch, palette, dither, yield, allowed, bars, barSlot)
   local nal = #allowed
+  bars = bars or {}
   local pw = cw * 2
   local PR, PG, PB = {}, {}, {}
   for i = 0, 15 do PR[i], PG[i], PB[i] = adimg.rgb(palette[i]) end
@@ -406,29 +414,36 @@ local function quantise(R, G, B, cw, ch, palette, dither, yield, allowed)
   for cy = 0, ch - 1 do
     for cx = 0, cw - 1 do
       local base = cy * 3 * pw + cx * 2 + 1
-      -- distances of the 6 pixels to every palette color
+      local nbar = 0
+      for p = 1, 6 do if bars[base + offs[p]] then nbar = nbar + 1 end end
+      -- distances of the (non-bar) pixels to every palette color
       local cand, ncand = {}, 0
       local isCand = {}
       for p = 1, 6 do
         local i = base + offs[p]
-        local vr, vg, vb = clamp(r[i]), clamp(g[i]), clamp(b[i])
-        local b1, b2, d1, d2 = allowed[1], allowed[1], math.huge, math.huge
-        for ai = 1, nal do
-          local c = allowed[ai]
-          local dr, dg, db = vr - PR[c], vg - PG[c], vb - PB[c]
-          local dd = 2 * dr * dr + 4 * dg * dg + 3 * db * db
-          d[p * 16 + c] = dd
-          if dd < d1 then b2, d2 = b1, d1; b1, d1 = c, dd
-          elseif dd < d2 then b2, d2 = c, dd end
+        if bars[i] then
+          for ai = 1, nal do d[p * 16 + allowed[ai]] = 0 end -- no say in the choice
+        else
+          local vr, vg, vb = clamp(r[i]), clamp(g[i]), clamp(b[i])
+          local b1, b2, d1, d2 = allowed[1], allowed[1], math.huge, math.huge
+          for ai = 1, nal do
+            local c = allowed[ai]
+            local dr, dg, db = vr - PR[c], vg - PG[c], vb - PB[c]
+            local dd = 2 * dr * dr + 4 * dg * dg + 3 * db * db
+            d[p * 16 + c] = dd
+            if dd < d1 then b2, d2 = b1, d1; b1, d1 = c, dd
+            elseif dd < d2 then b2, d2 = c, dd end
+          end
+          if not isCand[b1] then isCand[b1] = true; ncand = ncand + 1; cand[ncand] = b1 end
+          if not isCand[b2] then isCand[b2] = true; ncand = ncand + 1; cand[ncand] = b2 end
         end
-        if not isCand[b1] then isCand[b1] = true; ncand = ncand + 1; cand[ncand] = b1 end
-        if not isCand[b2] then isCand[b2] = true; ncand = ncand + 1; cand[ncand] = b2 end
       end
-      -- best pair among candidates
-      local ba, bb, bcost = cand[1], cand[1], math.huge
+      -- best pair among candidates (a single color when the cell has bars:
+      -- the bar color is its second one)
+      local ba, bb, bcost = cand[1] or allowed[1], cand[1] or allowed[1], math.huge
       for i = 1, ncand do
         local ca = cand[i]
-        for j = i, ncand do
+        for j = i, nbar > 0 and i or ncand do
           local cb = cand[j]
           local cost = 0
           for p = 1, 6 do
@@ -443,13 +458,16 @@ local function quantise(R, G, B, cw, ch, palette, dither, yield, allowed)
         local i = base + offs[p]
         local vr, vg, vb = clamp(r[i]), clamp(g[i]), clamp(b[i])
         local c
-        if dither then
+        if bars[i] then
+          c = barSlot
+        elseif dither > 0 then
           local dr, dg, db = vr - PR[ba], vg - PG[ba], vb - PB[ba]
           local da = 2 * dr * dr + 4 * dg * dg + 3 * db * db
           dr, dg, db = vr - PR[bb], vg - PG[bb], vb - PB[bb]
           c = (2 * dr * dr + 4 * dg * dg + 3 * db * db) < da and bb or ba
-          -- diffuse 85% of the error: full FS gets noisy with only 2 colors/cell
-          local er, eg, eb = (vr - PR[c]) * 0.85, (vg - PG[c]) * 0.85, (vb - PB[c]) * 0.85
+          -- diffuse `dither` of the error (full Floyd-Steinberg gets noisy
+          -- with only 2 colors per cell)
+          local er, eg, eb = (vr - PR[c]) * dither, (vg - PG[c]) * dither, (vb - PB[c]) * dither
           local x = cx * 2 + (p - 1) % 2
           local y = cy * 3 + floor((p - 1) / 2)
           local lx = (p - 1) % 2      -- column inside the cell
@@ -485,7 +503,8 @@ local function quantise(R, G, B, cw, ch, palette, dither, yield, allowed)
 end
 
 -- Imports an encoded image file (string) into a new adimg image.
--- opts: w, h (cells), dither (bool), optimise (bool: custom palette),
+-- opts: w, h (cells), dither (strength 0..1, 0 = none; true = 0.85),
+--       optimise (bool: custom palette),
 --       colors (2..16, how many palette colors the image may use),
 --       palette (a list of 1..16 0xRRGGBB colors, e.g. from a palette file:
 --       the image uses exactly these, in slots 0.., and ignores optimise
@@ -504,18 +523,23 @@ function M.import(data, opts)
   local rw, rh = dw, dh
   if info.orientation >= 5 then rw, rh = dh, dw end
   local status = opts.status or function() end
+  -- dithering strength 0..1 (true = 0.85, the old fixed strength)
+  local dither = opts.dither == true and 0.85 or tonumber(opts.dither) or 0
+  dither = math.max(0, math.min(1, dither))
   status("Decoding " .. info.format:upper() .. " " .. info.w .. "x" .. info.h .. "...")
   -- Images with few colors (logos, pixel art, maps) keep their exact
   -- colors; photos (more than 4096 colors) get a fitted palette instead.
   local hist = {}
   local ok, R, G, B = pcall(resample, data, info, rw, rh, opts.background or 0xFFFFFF, opts.yield, hist,
-                            not opts.dither)
+                            dither == 0)
   if not ok then return nil, tostring(R) end
   R, G, B = orient(R, G, B, rw, rh, info.orientation, dw, dh)
+  local bars -- bars[i]: pixel i is outside the picture (fit mode)
   if dw ~= tw or dh ~= th or ox ~= 0 or oy ~= 0 then
-    -- place the picture: bars (fit) are black, which quantising turns into
-    -- the palette's darkest (allowed) color; overflow (fill) is cropped
+    -- place the picture: bars (fit) are marked and get their color when
+    -- quantising; overflow (fill) is cropped
     local br, bg, bb = 0, 0, 0
+    bars = {}
     local R2, G2, B2 = {}, {}, {}
     for y = 0, th - 1 do
       local sy = y - oy
@@ -527,6 +551,7 @@ function M.import(data, opts)
           R2[d], G2[d], B2[d] = R[s], G[s], B[s]
         else
           R2[d], G2[d], B2[d] = br, bg, bb
+          bars[d] = true
         end
       end
     end
@@ -546,31 +571,47 @@ function M.import(data, opts)
     if not hist.overflow then
       custom, allowed = pixelArtPalette(hist, k)
     else
-      custom, allowed = optimisePalette(R, G, B, tw * th, opts.yield, k)
+      custom, allowed = optimisePalette(R, G, B, tw * th, opts.yield, k, bars)
     end
     palette = custom
   elseif k < 16 then
     status("Choosing colors...")
-    allowed = defaultSubset(R, G, B, tw * th, k, opts.yield)
+    allowed = defaultSubset(R, G, B, tw * th, k, opts.yield, bars)
   else
     allowed = {}
     for c = 0, 15 do allowed[c + 1] = c end
   end
+  -- Bars: the darkest color the image uses when it uses all 16, else the
+  -- darkest of the spare slots, so the bars have a slot of their own that
+  -- can be recolored later without touching the picture.
+  local barSlot
+  if bars then
+    local isAllowed = {}
+    for _, c in ipairs(allowed) do isAllowed[c] = true end
+    local spare = #allowed < 16
+    local bd = math.huge
+    for c = 0, 15 do
+      if (isAllowed[c] == true) ~= spare then
+        local dd = adimg.dist(palette[c], 0)
+        if dd < bd then barSlot, bd = c, dd end
+      end
+    end
+  end
   status("Quantising...")
   local img = adimg.new(cw, ch, 15)
-  img.px = quantise(R, G, B, cw, ch, palette, opts.dither, opts.yield, allowed)
+  img.px = quantise(R, G, B, cw, ch, palette, dither, opts.yield, allowed, bars, barSlot)
   img.palette = custom
   return img
 end
 
 -- Converts an image file into an adimg image with the same defaults as
--- "adpaint convert" (16 colors, optimised palette, dithering, bars when
+-- "adpaint convert" (16 colors, optimised palette, no dithering, bars when
 -- the aspect ratio changes). opts as for M.import, plus: w and/or h may be
 -- left out (h alone keeps the aspect ratio; neither fits fitW x fitH, by
 -- default the terminal). Sizes are limited to 1..512 cells.
 -- Returns img or nil, error.
 function M.convertFile(path, opts)
-  local o = { colors = 16, optimise = true, dither = true, mode = "fit" }
+  local o = { colors = 16, optimise = true, dither = 0, mode = "fit" }
   for k, v in pairs(opts or {}) do o[k] = v end
   local f = fs.open(path, "rb")
   if not f then return nil, "Cannot read " .. path end
