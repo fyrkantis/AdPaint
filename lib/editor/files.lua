@@ -57,39 +57,86 @@ return function(ed)
       mode, ax, ay = ed.chooseScaleMode()
       if not mode then return end
     end
-    -- Dithering strength: 0 keeps flat areas, logos and pixel art crisp;
-    -- photos look smoother with about 80.
-    r = U.prompt("Dithering 0-100 (0 = none): ", "0")
-    if not r then return end
-    local dith = max(0, min(100, tonumber(r) or 0)) / 100
-    local opt = U.choose("Palette:", { { "Optimised", true }, { "Default", false }, { "File...", "file" },
-                                       { "Cancel", "c" } })
-    if opt == nil or opt == "c" then return end
-    local ncol, fileCols = 16, nil
-    if opt == "file" then
-      -- the image gets exactly the file's colors
-      fileCols = ed.askPaletteFile("Palette file: ")
-      if not fileCols then return end
-      opt = false
-    else
-      r = U.prompt("Colors to use (2-16): ", "16")
-      if not r then return end
-      ncol = max(2, min(16, floor(tonumber(r) or 16)))
-    end
-    busy("Importing...")
-    local ok, img, ierr = pcall(convert.import, data, {
-      w = cw, h = ch, dither = dith, optimise = opt, colors = ncol, palette = fileCols,
-      mode = mode, ax = ax, ay = ay,
+    -- Decode and resize once; the rest only re-renders a preview tab.
+    busy("Decoding...")
+    local ok, src, perr = pcall(convert.prepare, data, {
+      w = cw, h = ch, mode = mode, ax = ax, ay = ay,
       background = ed.palette()[ed.secondary],
       yield = ed.yielder(),
       status = function(m) busy(m) end,
     })
-    if not ok then ierr = img; img = nil end
-    if not img then ed.setStatus("Import failed: " .. tostring(ierr), 8); return end
+    if not ok then perr = src; src = nil end
+    if not src then ed.setStatus("Import failed: " .. tostring(perr), 8); return end
+    local opts = { optimise = true, colors = 16, dither = 0, yield = ed.yielder() }
     local base = fs.getName(name):gsub("%.[^%.]*$", "")
-    local d = ed.newDoc(img, shell.resolve(base .. ".adi"))
-    d.dirty = true
-    ed.addDoc(d)
+    local d
+    -- (Re)renders the preview with the current choices.
+    local function render(quiet)
+      if not quiet then busy("Preparing preview...") end
+      local rok, img = pcall(convert.render, src, opts)
+      if not rok then ed.setStatus("Import failed: " .. tostring(img), 8); return false end
+      if d then
+        d.img = img
+        ed.applyPalette()
+      else
+        d = ed.newDoc(img, shell.resolve(base .. ".adi"))
+        d.dirty = true
+        ed.addDoc(d)
+      end
+      return true
+    end
+    local function cancel()
+      if not d then return end
+      for i, o in ipairs(ed.docs) do
+        if o == d then d.dirty = false; ed.closeDoc(i); break end
+      end
+      ed.setStatus("Import cancelled")
+    end
+    if not render() then return end
+    ed.setStatus(fs.getName(name) .. ": preview", 3)
+
+    -- Palette first: the color count and dithering are fine-tuned on it.
+    local pal = U.choose("Palette:", { { "Optimised", "opt" }, { "Default", "def" }, { "File...", "file" },
+                                       { "Cancel", "c" } })
+    if pal ~= "opt" and pal ~= "def" and pal ~= "file" then cancel(); return end
+    if pal == "file" then
+      -- the image gets exactly the file's colors
+      local cols = ed.askPaletteFile("Palette file: ")
+      if not cols then cancel(); return end
+      opts.palette = cols
+    end
+    opts.optimise = pal == "opt"
+    if pal ~= "opt" and not render() then cancel(); return end
+
+    -- Live previews while typing: each valid number re-renders.
+    local function live(label, default, apply)
+      return U.prompt(label, default, nil, function(t)
+        local n = tonumber(t)
+        if n and apply(n) then render(true) end
+      end)
+    end
+    if pal ~= "file" then
+      local r = live("Colors to use (2-16): ", "16", function(n)
+        n = floor(n)
+        if n < 2 or n > 16 or n == opts.colors then return false end
+        opts.colors = n
+        return true
+      end)
+      if not r then cancel(); return end
+      local n = floor(tonumber(r) or opts.colors)
+      if n >= 2 and n <= 16 and n ~= opts.colors then opts.colors = n; render(true) end
+    end
+    -- 0 keeps flat areas, logos and pixel art crisp; photos look smoother
+    -- with about 80.
+    local r = live("Dithering 0-100 (0 = none): ", "0", function(n)
+      n = max(0, min(100, n)) / 100
+      if n == opts.dither then return false end
+      opts.dither = n
+      return true
+    end)
+    if not r then cancel(); return end
+    local n = max(0, min(100, tonumber(r) or 0)) / 100
+    if n ~= opts.dither then opts.dither = n; render(true) end
     ed.setStatus("Imported " .. fs.getName(name))
     return d
   end

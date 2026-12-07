@@ -10,7 +10,8 @@ lib/formats/       image file formats
   decode.lua       one entry point for the decoders: detect, info, decode rows
   png.lua  inflate.lua  jpeg.lua  bmp.lua   PNG/JPEG/BMP decoders, pure Lua
 lib/convert.lua    PNG/JPEG/BMP -> .adi (resample, palette, 2-color quantise, dither),
-                   convertFile() = what "adpaint convert" does
+                   in two stages (prepare: decode+resize, render: palette+quantise), so a
+                   preview can be re-rendered quickly; convertFile() = "adpaint convert"
 lib/displays.lua   monitors: find (by name, adjacent, network), number, text scales,
                    draw an image centred with bars, centred text, "No image"
 lib/render.lua     pan/zoom view of an image (native teletext or zoomed pixels) into
@@ -217,12 +218,21 @@ use Import image in the menu, open them from the command line, or use `adpaint c
 Files dropped while a prompt is open are imported once it closes. CC: Tweaked limits how big a
 dropped file can be (server config `upload_max_size`), so very large photos may need shrinking first.
 
-You choose the size in cells (a cell is 2x3 pixels; if it changes the aspect ratio you get the
-same Bars / Fill / Stretch choice as when scaling), the **dithering** strength (0-100, default 0 =
-none; about 80 suits photos), an **optimised** palette (stored in the file and applied to the
-monitor), the **default** CC palette or a palette **file** or .adi image (the image uses exactly
-its colors, e.g. to give several ads the same colors), and, unless you picked a file, how many
-**colors** (2-16) the image may use.
+First you choose the size in cells (a cell is 2x3 pixels; if it changes the aspect ratio you get
+the same Bars / Fill / Stretch choice as when scaling). The image is then decoded once and shown
+as a **preview** in a new tab, with an optimised palette, all 16 colors and no dithering, and
+every later choice updates it right away:
+
+1. **Palette**: **optimised** (stored in the file and applied to the monitor), the **default** CC
+   palette, or a palette **file** / .adi image (the image uses exactly its colors, e.g. to give
+   several ads the same colors).
+2. **Colors** (2-16, not asked for a palette file): how many palette colors the image may use;
+   the preview changes as you type.
+3. **Dithering** strength (0-100, default 0 = none; about 80 suits photos); the preview changes
+   as you type.
+
+Cancelling any of these removes the preview tab. Only the first step reads the file, so the
+preview updates are quick (the palette and dithering are worked out again, nothing more).
 
 Bars get a palette slot of their own when the image uses fewer than 16 colors: the darkest of
 the spare slots, so recoloring that slot later changes only the bars. With all 16 colors in use

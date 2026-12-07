@@ -148,10 +148,12 @@ local function resample(data, info, rw, rh, bg, yield, hist, crisp)
     if n > 0 then R[i], G[i], B[i] = R[i] / n, G[i] / n, B[i] / n
     else R[i], G[i], B[i] = bgr, bgg, bgb end
   end
+  local CR, CG, CB -- the crisp version (nil when it doesn't apply)
   if areas and not hist.overflow then
     -- each target pixel takes one exact source color: of the colors
     -- covering at least a quarter of its area, the one that is rarest in
     -- the whole image (thin lines and text beat the background)
+    CR, CG, CB = {}, {}, {}
     for i = 1, rw * rh do
       local t = areas[i]
       if t then
@@ -161,12 +163,13 @@ local function resample(data, info, rw, rh, bg, yield, hist, crisp)
           if cnt > topN then top, topN = c, cnt end
           if cnt * 4 >= total and hist[c] < bestN then best, bestN = c, hist[c] end
         end
-        local c = best or top
-        R[i], G[i], B[i] = adimg.rgb(c)
+        CR[i], CG[i], CB[i] = adimg.rgb(best or top)
+      else
+        CR[i], CG[i], CB[i] = R[i], G[i], B[i]
       end
     end
   end
-  return R, G, B
+  return R, G, B, CR, CG, CB
 end
 
 -- Applies an EXIF orientation while copying the (rw x rh) grid to (tw x th).
@@ -502,16 +505,17 @@ local function quantise(R, G, B, cw, ch, palette, dither, yield, allowed, bars, 
   return px
 end
 
--- Imports an encoded image file (string) into a new adimg image.
--- opts: w, h (cells), dither (strength 0..1, 0 = none; true = 0.85),
---       optimise (bool: custom palette),
---       colors (2..16, how many palette colors the image may use),
---       palette (a list of 1..16 0xRRGGBB colors, e.g. from a palette file:
---       the image uses exactly these, in slots 0.., and ignores optimise
---       and colors),
---       mode ("stretch" (default), "fit" or "fill") with anchor ax, ay,
---       background (0xRRGGBB used behind transparent pixels), yield, status(msg)
-function M.import(data, opts)
+-- Importing happens in two stages, so a program can show a preview and
+-- change the colors and dithering without decoding the file again:
+--   local src = convert.prepare(data, opts)   -- decode + resize (slow)
+--   local img = convert.render(src, opts)     -- palette + quantise (fast)
+-- convert.import(data, opts) does both.
+--
+-- prepare opts: w, h (cells; h alone keeps the aspect ratio, neither fits
+--       maxW x maxH), mode ("stretch" (default), "fit" or "fill") with
+--       anchor ax, ay, background (0xRRGGBB behind transparent pixels),
+--       yield, status(msg). Returns src or nil, error.
+function M.prepare(data, opts)
   local info, err = M.info(data)
   if not info then return nil, err end
   local cw, ch = opts.w, opts.h
@@ -523,23 +527,21 @@ function M.import(data, opts)
   local rw, rh = dw, dh
   if info.orientation >= 5 then rw, rh = dh, dw end
   local status = opts.status or function() end
-  -- dithering strength 0..1 (true = 0.85, the old fixed strength)
-  local dither = opts.dither == true and 0.85 or tonumber(opts.dither) or 0
-  dither = math.max(0, math.min(1, dither))
   status("Decoding " .. info.format:upper() .. " " .. info.w .. "x" .. info.h .. "...")
   -- Images with few colors (logos, pixel art, maps) keep their exact
   -- colors; photos (more than 4096 colors) get a fitted palette instead.
   local hist = {}
-  local ok, R, G, B = pcall(resample, data, info, rw, rh, opts.background or 0xFFFFFF, opts.yield, hist,
-                            dither == 0)
+  local ok, R, G, B, CR, CG, CB = pcall(resample, data, info, rw, rh, opts.background or 0xFFFFFF,
+                                        opts.yield, hist, true)
   if not ok then return nil, tostring(R) end
-  R, G, B = orient(R, G, B, rw, rh, info.orientation, dw, dh)
-  local bars -- bars[i]: pixel i is outside the picture (fit mode)
-  if dw ~= tw or dh ~= th or ox ~= 0 or oy ~= 0 then
-    -- place the picture: bars (fit) are marked and get their color when
-    -- quantising; overflow (fill) is cropped
-    local br, bg, bb = 0, 0, 0
-    bars = {}
+  local src = { cw = cw, ch = ch, tw = tw, th = th, hist = hist }
+  -- place a picture: bars (fit) are marked and get their color when
+  -- quantising; overflow (fill) is cropped
+  local placed = dw ~= tw or dh ~= th or ox ~= 0 or oy ~= 0
+  if placed then src.bars = {} end
+  local function place(R, G, B)
+    R, G, B = orient(R, G, B, rw, rh, info.orientation, dw, dh)
+    if not placed then return { R, G, B } end
     local R2, G2, B2 = {}, {}, {}
     for y = 0, th - 1 do
       local sy = y - oy
@@ -550,13 +552,32 @@ function M.import(data, opts)
           local s = sy * dw + sx + 1
           R2[d], G2[d], B2[d] = R[s], G[s], B[s]
         else
-          R2[d], G2[d], B2[d] = br, bg, bb
-          bars[d] = true
+          R2[d], G2[d], B2[d] = 0, 0, 0
+          src.bars[d] = true
         end
       end
     end
-    R, G, B = R2, G2, B2
+    return { R2, G2, B2 }
   end
+  src.smooth = place(R, G, B)             -- area averages (for dithering)
+  src.crisp = CR and place(CR, CG, CB) or src.smooth -- one real color per pixel
+  return src
+end
+
+-- render opts: dither (strength 0..1, 0 = none; true = 0.85), optimise
+--       (bool: fitted palette), colors (2..16, how many palette colors the
+--       image may use), palette (a list of 1..16 0xRRGGBB colors, e.g. from
+--       a palette file: the image uses exactly these, in slots 0.., and
+--       ignores optimise and colors), yield, status(msg). Returns an image.
+-- Without dithering every shrunk pixel keeps one real color of its area
+-- (crisp logos and pixel art); with dithering the area averages are used.
+function M.render(src, opts)
+  local status = opts.status or function() end
+  local dither = opts.dither == true and 0.85 or tonumber(opts.dither) or 0
+  dither = math.max(0, math.min(1, dither))
+  local rgb = dither == 0 and src.crisp or src.smooth
+  local R, G, B = rgb[1], rgb[2], rgb[3]
+  local cw, ch, tw, th, hist, bars = src.cw, src.ch, src.tw, src.th, src.hist, src.bars
   local palette = adimg.DEFAULT_PALETTE
   local custom, allowed = nil, nil
   local k = math.max(2, math.min(16, opts.colors or 16))
@@ -602,6 +623,14 @@ function M.import(data, opts)
   img.px = quantise(R, G, B, cw, ch, palette, dither, opts.yield, allowed, bars, barSlot)
   img.palette = custom
   return img
+end
+
+-- Imports an encoded image file (string) into a new adimg image: prepare
+-- and render with the same opts.
+function M.import(data, opts)
+  local src, err = M.prepare(data, opts)
+  if not src then return nil, err end
+  return M.render(src, opts)
 end
 
 -- Converts an image file into an adimg image with the same defaults as
