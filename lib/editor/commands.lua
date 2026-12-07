@@ -19,10 +19,9 @@ return function(ed)
     { "Save", "^S", function() ed.saveDoc() end },
     { "Save as...", "", function() ed.saveDoc(nil, true) end },
     { "Import image...", "", ed.importDialog, "\6" },
-    { "Resize canvas...", "", ed.resizeCanvas, "\172" },
-    { "Scale image...", "", ed.scaleImage, "\3" },
+    { "Resize...", "", ed.sizeMenu, "\172" },
     { "Edit colour L...", "^E", ed.editColour, "\127" },
-    { "Palette...", "", ed.paletteMenu },
+    { "Palette files...", "", ed.paletteMenu },
     { "Rulers", "R", ed.toggleRulers, "\124" },
     { "Ruler sizes...", "", ed.rulerSizesDialog },
     { "Undo", "^Z", function() ed.undo() end, "\27" },
@@ -37,9 +36,9 @@ return function(ed)
     end
   end
   if ed.U.monitor then
-    -- right under "Palette..."
+    -- right under "Palette files..."
     local at = 1
-    for i, it in ipairs(ed.menuItems) do if it[1] == "Palette..." then at = i + 1 end end
+    for i, it in ipairs(ed.menuItems) do if it[3] == ed.paletteMenu then at = i + 1 end end
     table.insert(ed.menuItems, at, { "Text scale...", "", ed.textScaleDialog })
   end
 

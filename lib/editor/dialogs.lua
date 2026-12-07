@@ -27,18 +27,16 @@ local HELP = {
   "drag or use the arrows to move. Palette L/R = text /",
   "background. Chars inserts special characters.",
   "Monitors: tap 'Sets L' to switch L/R; Pan: tap a spot.",
-  "Click the size (bottom right) to resize or scale.",
+  "Resize... (or click the size, bottom right): change the",
+  "canvas (edges added/cut) or scale the image.",
   "",
-  "Rulers (R): adview shows an image on a monitor at the text",
-  "scale that fits best and centres it, so on monitors whose",
-  "shape differs from the image's the edges get cropped. The",
-  "strips above and left of the canvas show this for the",
-  "monitor sizes in 'Ruler sizes...' (in blocks, e.g. 3x2):",
-  "green rows/columns are shown on every one of those monitors,",
-  "yellow are cropped on some, red on all. Keep text in green.",
+  "Rulers (R): monitors shaped differently from the image",
+  "crop its edges. Green parts are never cropped, yellow",
+  "sometimes, red always. Keep text in green. 'Ruler",
+  "sizes...' sets the monitor sizes (in blocks).",
   "",
-  "Palette... imports/exports palette files (.pal .gpl .hex).",
-  "Import: Match keeps the look, Replace recolours the slots.",
+  "Palette files...: import or export palettes (.pal .gpl",
+  ".hex). Import: Match keeps the look, Replace recolours.",
   "Run 'adpaint help' in the shell for command usage.",
 }
 
@@ -137,7 +135,7 @@ return function(ed)
   end
 
   function ed.sizeMenu()
-    local r = U.choose("Change size of:", { { "Canvas", "canvas" }, { "Image", "image" }, { "Cancel", "c" } })
+    local r = U.choose("Resize:", { { "Canvas", "canvas" }, { "Image", "image" }, { "Cancel", "c" } })
     if r == "canvas" then ed.resizeCanvas() elseif r == "image" then ed.scaleImage() end
   end
 
@@ -397,7 +395,7 @@ return function(ed)
   end
 
   function ed.paletteMenu()
-    local r = U.choose("Palette:", { { "Import", "import" }, { "Export", "export" }, { "Reset", "reset" },
+    local r = U.choose("Palette files:", { { "Import", "import" }, { "Export", "export" }, { "Reset", "reset" },
                                      { "Cancel", "c" } })
     if r == "import" then ed.importPalette()
     elseif r == "export" then ed.exportPalette()

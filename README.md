@@ -149,7 +149,7 @@ adview setup | help
   anything important in the green area. The calculation is the same one adview uses (default
   compromise mode). "Ruler sizes..." sets the monitor sizes in blocks (default
   `2x1,3x2,4x2,5x3,6x3,7x4,8x4,9x5,10x5`; saved in the setting `adpaint.ruler_displays`).
-* **Palette...** in the menu: **Import** a palette file into the image (**Match** moves every pixel
+* **Palette files...** in the menu: **Import** a palette file into the image (**Match** moves every pixel
   and text colour to the nearest new colour, so the picture looks the same; **Replace** puts the
   new colours into the slots, recolouring the picture), **Export** the image's 16 colours, or
   **Reset** to the default CC colours. Files are JASC `.pal` (written by default), GIMP `.gpl` or
@@ -169,7 +169,7 @@ adview setup | help
 * **Zoom** (`Z`) toggles between the real teletext view and a zoomed view where each cell is
   6x6 characters (3x2 per pixel, so pixels look square). At 1x the mouse can only aim at whole
   cells, so the brush paints whole cells there.
-* The size at the bottom right is a button: change the **canvas** size (crop/extend) or
+* **Resize...** in the menu, or the size at the bottom right: change the **canvas** size (crop/extend) or
   **scale the image** (text boxes move along). Resizing the canvas asks which corner, side or
   the centre to keep the image at (tap a square twice, or use the arrows and Enter). Scaling
   always gives exactly the size you enter; if that changes the aspect ratio you choose **Bars**
