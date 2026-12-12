@@ -266,9 +266,65 @@ end
 ---------------------------------------------------------------------------
 -- Drawing
 ---------------------------------------------------------------------------
+-- The pixels touching each side of a cell (teletext bits; the bottom-right
+-- pixel, 32, is always the background).
+local SIDE_BITS = { left = { 1, 4, 16 }, right = { 2, 8, 32 }, top = { 1, 2 }, bottom = { 16, 32 } }
+
+-- The color (hex digit) along one side of cell cx of a composed row, or nil
+-- when two colors touch that side. Text characters count as their background.
+local function sideColor(row, cx, side)
+  local ch, fg, bg = row[1]:sub(cx, cx), row[2]:sub(cx, cx), row[3]:sub(cx, cx)
+  local b = ch:byte() - 128
+  if b < 0 or b > 31 then return bg end
+  local col
+  for _, bit in ipairs(SIDE_BITS[side]) do
+    local c = (bit < 32 and floor(b / bit) % 2 == 1) and fg or bg
+    if col and c ~= col then return nil end
+    col = c
+  end
+  return col
+end
+
+-- Colors for the bars around an image placed at (x0, y0) on a mw x mh
+-- screen: every bar character continues the color of the image's edge
+-- character next to it. Returns a function(x, y) -> hex digit for screen
+-- positions outside the image, or nil when an edge character that a bar
+-- touches has two colors on that side: such an edge is a pattern finer
+-- than a character, which bars (one color per character) can't continue.
+local function edgeFrame(rows, w, h, x0, y0, mw, mh)
+  local x1, y1 = x0 + w - 1, y0 + h - 1 -- image's last screen column / row
+  local left, right, top, bottom = {}, {}, {}, {}
+  for cy = 1, h do
+    local y = y0 + cy - 1
+    if y >= 1 and y <= mh then
+      if x0 > 1 then left[cy] = sideColor(rows[cy], 1, "left") or false end
+      if x1 < mw then right[cy] = sideColor(rows[cy], w, "right") or false end
+      if left[cy] == false or right[cy] == false then return nil end
+    end
+  end
+  for cx = 1, w do
+    local x = x0 + cx - 1
+    if x >= 1 and x <= mw then
+      if y0 > 1 then top[cx] = sideColor(rows[1], cx, "top") or false end
+      if y1 < mh then bottom[cx] = sideColor(rows[h], cx, "bottom") or false end
+      if top[cx] == false or bottom[cx] == false then return nil end
+    end
+  end
+  return function(x, y)
+    local cx = min(w, max(1, x - x0 + 1))
+    local cy = min(h, max(1, y - y0 + 1))
+    if y < y0 then return top[cx] end      -- (corners continue the corner cell)
+    if y > y1 then return bottom[cx] end
+    if x < x0 then return left[cy] end
+    return right[cy]
+  end
+end
+
 -- Shows an image (loaded, or with .px only, e.g. from convert) centred on the
--- display, choosing the text scale by `mode` on monitors; bars around it
--- use its palette's darkest color, and it is cropped when bigger. The palette and the
+-- display, choosing the text scale by `mode` on monitors, and cropped when
+-- bigger. Bars around a smaller image continue its edge colors when the
+-- edge is one color per character side (see edgeFrame), else they are the
+-- palette's darkest color. The palette and the
 -- picture switch at once.
 function M.drawImage(d, img, mode)
   local out = d.out
@@ -280,13 +336,26 @@ function M.drawImage(d, img, mode)
   local mw, mh = out.getSize()
   local win = window.create(out, 1, 1, mw, mh, false)
   adimg.applyPalette(win, img.palette)
-  win.setBackgroundColor(2 ^ adimg.darkest(img.palette)) -- bars: the darkest color
+  win.setBackgroundColor(2 ^ adimg.darkest(img.palette))
   win.clear()
   local x0 = M.offset(img.w, mw) + 1
   local y0 = M.offset(img.h, mh) + 1
   local skip = x0 < 1 and 1 - x0 or 0 -- columns cropped on the left
   local rows = img.composed or adimg.compose(img)
   img.composed = rows
+  local frame = (x0 > 1 or y0 > 1 or x0 + img.w <= mw or y0 + img.h <= mh)
+    and edgeFrame(rows, img.w, img.h, x0, y0, mw, mh)
+  if frame then
+    for y = 1, mh do
+      local bg = {}
+      for x = 1, mw do
+        local inside = x >= x0 and x < x0 + img.w and y >= y0 and y < y0 + img.h
+        bg[x] = inside and "f" or frame(x, y) -- (inside is drawn over below)
+      end
+      win.setCursorPos(1, y)
+      win.blit(string.rep(" ", mw), string.rep("0", mw), table.concat(bg))
+    end
+  end
   for cy = 1, img.h do
     local y = y0 + cy - 1
     if y >= 1 and y <= mh then

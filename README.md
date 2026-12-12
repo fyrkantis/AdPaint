@@ -124,10 +124,14 @@ adview setup | help
   back) or by name. Right after each delay the folders are looked at again, so ads can be added,
   changed or removed by other programs while adview runs; unreadable files are skipped. With
   nothing to show, every display says "No image". Ctrl+T stops (Q too, on the terminal).
-* Text scale per monitor: **bars** uses the biggest scale at which the whole image fits (bars in
-  the darkest color of the image's palette around it), **fill** the smallest scale at which the image covers the
+* Text scale per monitor: **bars** uses the biggest scale at which the whole image fits (bars around
+  it; see below), **fill** the smallest scale at which the image covers the
   monitor (cropped, centred), and **compromise** (default) whichever scale gives the least bars +
   cropping, with cropping counting double.
+* **Bars** (where the image is smaller than the monitor) continue the image's edge: each bar
+  character takes the color of the edge character next to it. Bars are one color per character,
+  so a pattern finer than that can't be continued: when any edge character next to a bar has two
+  colors touching that side, all bars are the palette's darkest color instead.
 * A single image file just stays on the monitors after adview exits (on the terminal, a key
   closes it). Put the command in the computer's startup to run an ad board unattended.
 * Tab completion for files, options, modes and monitors, like adpaint (`adview setup` makes it
